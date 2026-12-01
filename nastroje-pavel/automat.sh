@@ -55,6 +55,13 @@ beh)
   echo; echo "════ $(date '+%Y-%m-%d %H:%M') ════"
   date '+%Y-%m-%d %H:%M' > build/aktualizace/posledni_beh   # kontrola_podkladu.py: běžel od změny automatu? (i při ručním běhu mimo log)
   rm -f "$PRIPRAVENO"
+  # spotřeba Cloudflaru proti limitům zdarma (Pavel 2026-12-01): mlčí, dokud nic nehrozí; varování ukáže i start sezení
+  # (kontrola_podkladu.py). Běží dřív než přeskočení kvůli rozdělané práci, ať se ozve každou neděli.
+  CF=$HOME/Claude/Spolecne-nastroje/ucty/cloudflare_spotreba.mjs
+  if [ -f "$CF" ]; then
+    node "$CF" --tise > build/aktualizace/cloudflare.txt 2>&1 || true
+    if [ -s build/aktualizace/cloudflare.txt ]; then cat build/aktualizace/cloudflare.txt; oznam "Cloudflare: blíží se limit nebo jsou chyby – viz log."; else echo "☁️ Cloudflare v pořádku"; fi
+  fi
   if [ -n "$(git status --porcelain)" ]; then
     echo "⏸ rozdělaná práce v gitu – nepřipravuji (jinak by šla na web i ona):"; git status --porcelain | head -10
     oznam "Přeskočeno: v projektu je necommitnutá práce."; exit 0

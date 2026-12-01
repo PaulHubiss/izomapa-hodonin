@@ -29,10 +29,12 @@
     setmeni: 'Denní doba na mapě od dne po noc. Nový bod kamery si ji vezme; ve videu se mezi body plynule mění (setmění, rozsvícení).',
     cas: 'Datum a čas ve městě během záběru: podle něj jezdí MHD podle jízdních řádů, auta a chodí lidé.',
     delka: 'Jak dlouho záběr trvá. Jeden bod kamery = kamera stojí a čas ve městě běží. S více body jede kamera z bodu do bodu.',
+    den: 'Den za minutu: za dobu záběru uteče ve městě čas od–do (slunce, setmění, rozsvícená okna, MHD podle jízdních řádů). Denní dobu pak řídí hodiny, ne posuvník ani noc u bodů. Přes půlnoc jde (od 18 do 6).',
+    smycka: 'Konec videa se prolne do začátku (1 s), takže se na Reels a Stories přehrává dokola bez skoku. Video je o tu sekundu kratší.',
     prechod: 'Jak tenhle záběr naváže na předchozí: střih, nebo prolnutí (obraz přejde plynule, délka v sekundách).',
     body: 'Klíčové body kamery: v čase t je střed rámečku tady a s tímhle přiblížením a setměním. Mezi body jede kamera plynule (rozjezd a dojezd).',
     vyroba: 'Uložit zapíše předvolbu. Vyrobit ji uloží a spustí render (video.mjs) na tomhle Macu; výsledek je ve videa/<jméno>/ na Google Disku.',
-    zkouska: 'Zkušebně = jen pětina snímků, video je zrychlené. Na rychlou kontrolu záběrů; ostrý render pak bez zaškrtnutí.',
+    zkouska: 'Zkušebně = jen pětina snímků: video má skutečné tempo, ale trhaně (pár snímků za sekundu). Na rychlou kontrolu záběrů; ostrý render pak bez zaškrtnutí.',
   };
   const el = (tag, at = {}, ...deti) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) { if (v == null) continue; if (k === 'on') for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f); else if (k === 'style') Object.assign(e.style, v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); } e.append(...deti.flat().filter((d) => d != null && d !== false)); return e; };
   const cislo = (x, d = 1) => String(+(+x).toFixed(d)).replace('.', ',');
@@ -41,7 +43,7 @@
   let Z, zony = {}, predvolby = {}, beh = null, behTimer = null, otevreno = false;
   const prazdna = () => ({ nazev: '', druh: 'video', formaty: ['9:16', '1:1'], kratsi_strana: 1080, fps: 30, zvetseni: 1, zabery: [] });
   const P = { jmeno: '', data: prazdna() };
-  let hlavni = '9:16', mNaPx = 0.4, ramM = null, akt = 0, hraje = null, zkusebne = true, geomPosl = null;
+  let hlavni = '9:16', mNaPx = 0.4, ramM = null, akt = 0, hraje = null, zkusebne = false, geomPosl = null;   // zkušebně výchozí vypnuto (Pavel 2026-11-27: trhané video bral za chybu)
 
   // ── geometrie: rámeček uprostřed volné plochy vedle panelu ───────────────────────────────────────────────────────────
   const vp = () => Z.viewer.viewport;
@@ -147,16 +149,20 @@
     const g = geometrie(); let i = 0, t0 = null;
     const krok = (ts) => {
       const z = P.data.zabery[seznam[i]];
-      if (t0 === null) { t0 = ts; vzhledZaberu(z); }
+      if (t0 === null) {
+        t0 = ts; vzhledZaberu(z); window.__izoDzm?.stop();
+        // Den za minutu: stejné hodiny jako ve výrobě (od–do za délku záběru), denní dobu pak řídí ony, ne noc bodů
+        if (z.den) window.__izoDzm?.start({ od: z.den.od, hodin: (((z.den.do - z.den.od + 24) % 24) || 24) * (delkaZ(z) + 1) / delkaZ(z), delka: delkaZ(z) + 1 });
+      }
       const s = (ts - t0) / 1000, d = delkaZ(z), k = stav(z.body, Math.min(s, d));
-      ramM = k.m; kamera(k.ll, k.m, g.f, g); nastavNoc(k.noc); kresliRamy();
+      ramM = k.m; kamera(k.ll, k.m, g.f, g); if (!z.den) nastavNoc(k.noc); kresliRamy();
       const zp = document.querySelector('#vr-prehrava'); if (zp) zp.textContent = `▶ záběr ${seznam[i] + 1}: ${cislo(Math.min(s, d))} / ${cislo(d)} s`;
-      if (s >= d) { i++; t0 = null; if (i >= seznam.length) return zastav(); }
+      if (s >= d) { window.__izoDzm?.stop(); i++; t0 = null; if (i >= seznam.length) return zastav(); }
       hraje = requestAnimationFrame(krok);
     };
     hraje = requestAnimationFrame(krok); vykresli();
   }
-  function zastav() { if (hraje) cancelAnimationFrame(hraje); hraje = null; ramM = null; vykresli(); }
+  function zastav() { if (hraje) cancelAnimationFrame(hraje); hraje = null; ramM = null; window.__izoDzm?.stop(); vykresli(); }
 
   // ── uložení a výroba ───────────────────────────────────────────────────────────────────────────────────────────────────
   let hlaska = ['', false];
@@ -202,7 +208,7 @@
       : beh.kod === 0 ? `Hotovo: ${beh.jmeno}` : `Render skončil chybou (kód ${beh.kod})`;
     const soubory = (beh.vystupy || []).map((s) => ({ s, url: `/_video/vystup/${s.split('/').slice(1).map(encodeURIComponent).join('/')}`, jm: s.split('/').pop() }));
     const video = soubory.find((x) => x.jm.endsWith('.mp4')), obr = soubory.find((x) => /^kontrola/.test(x.jm)) || soubory.find((x) => x.jm.endsWith('.png'));
-    box.replaceChildren(
+    box.replaceChildren(...[                                               // prázdné položky pryč (replaceChildren by vypsal „null“)
       el('p', { className: 'vr-beh-stav' + (beh.kod && !beh.bezi ? ' vr-chyba' : ''), textContent: stavT }),
       beh.bezi ? el('div', { className: 'vr-pruh' }, el('i', { style: { width: `${pct}%` } })) : null,
       beh.bezi ? el('button', { type: 'button', className: 'px-btn', textContent: 'Zrušit render', on: { click: zrus } }) : null,
@@ -211,7 +217,7 @@
       soubory.length ? el('ul', { className: 'vr-soubory' }, ...soubory.map((x) => el('li', {},
         el('a', { href: x.url, target: '_blank', rel: 'noopener', textContent: x.jm }),
         el('button', { type: 'button', className: 'px-btn vr-mini', textContent: 'Finder', title: 'Ukázat ve Finderu', on: { click: () => finder(x.s) } })))) : null,
-      beh.kod && !beh.bezi ? el('details', { className: 'vr-log' }, el('summary', { textContent: 'Výpis renderu' }), el('pre', { textContent: beh.radky.join('\n') })) : null);
+      beh.kod && !beh.bezi ? el('details', { className: 'vr-log' }, el('summary', { textContent: 'Výpis renderu' }), el('pre', { textContent: beh.radky.join('\n') })) : null].filter(Boolean));
   }
   function nacti(jmeno) {
     const d = predvolby[jmeno]; if (!d) return;
@@ -243,7 +249,7 @@
     try { vykresliTed(); } finally { kreslim = false; if (znovu) { znovu = false; queueMicrotask(vykresli); } }
   }
   function vykresliTed() {
-    const d = P.data, z = zaber(), kom = `node nastroje-pavel/video.mjs ${P.jmeno || slug(d.nazev) || '<jméno>'}${zkusebne ? ' --zkouska' : ''}`;
+    const d = P.data, z = zaber();
     const celkem = d.zabery.reduce((s, x, i) => s + delkaZ(x) - (i && x.prechod?.druh === 'prolnuti' ? +x.prechod.delka || 0 : 0), 0);
     const [w0] = rozmer(hlavni);
     const scroll = document.querySelector('#panel')?.scrollTop;
@@ -271,6 +277,7 @@
           segment(ROZLISENI.map((r) => [r, String(r)]), (v) => d.kratsi_strana === v, (v) => { d.kratsi_strana = v; vykresli(); })),
         d.druh === 'video' ? el('div', { className: 'vr-pod' }, el('span', { className: 'vr-pole-n' }, 'Snímků za sekundu', tipIk('fps')),
           segment(FPS.map((f) => [f, String(f)]), (v) => d.fps === v, (v) => { d.fps = v; vykresli(); })) : null,
+        d.druh === 'video' ? prepinac('Smyčka (konec navazuje na začátek)', !!d.smycka, (v) => { if (v) d.smycka = true; else delete d.smycka; vykresli(); }, 'smycka') : null,
         el('div', { className: 'vr-pod' }, el('span', { className: 'vr-pole-n' }, 'Pixely', tipIk('pixely')),
           segment([[1, 'Jemné'], [2, 'Hrubé 2 × 2']], (v) => (d.zvetseni || 1) === v, (v) => { d.zvetseni = v; vykresli(); })),
         prepinac('Titulek ve videu', d.titulek !== false, (v) => { if (v) delete d.titulek; else d.titulek = false; vykresli(); }, 'titulek'),
@@ -304,6 +311,14 @@
               d.druh === 'video' ? el('div', { className: 'vr-radek2 vr-dole' },
                 pole('Délka (s)', vstup({ type: 'number', min: 0.5, step: 0.5, value: cislo(delkaZ(zz)).replace(',', '.'), on: { change: (e) => { zz.delka = Math.max(0.5, +e.target.value || 0); vykresli(); } } }), 'delka'),
                 el('p', { className: 'vr-pozn' }, zz.body.length < 2 ? 'Kamera stojí, čas ve městě běží.' : `Kamera jede přes ${zz.body.length} body.`)) : null,
+              d.druh === 'video' ? prepinac('Den za minutu', !!zz.den, (v) => { if (v) zz.den = { od: 6, do: 22 }; else delete zz.den; vykresli(); }, 'den') : null,
+              d.druh === 'video' && zz.den ? el('div', { className: 'vr-radek2' },
+                pole('Od (hodina)', el('select', { 'aria-label': 'Den za minutu od', on: { change: (e) => { zz.den.od = +e.target.value; vykresli(); } } },
+                  ...[...Array(24).keys()].map((h) => el('option', { value: h, textContent: `${h}:00`, selected: h === zz.den.od })))),
+                pole('Do (hodina)', el('select', { 'aria-label': 'Den za minutu do', on: { change: (e) => { zz.den.do = +e.target.value; vykresli(); } } },
+                  ...[...Array(24).keys()].map((h) => h + 1).map((h) => el('option', { value: h, textContent: `${h}:00`, selected: h === zz.den.do }))))) : null,
+              d.druh === 'video' && zz.den ? el('p', { className: 'vr-pozn' }, (() => { const hod = ((zz.den.do - zz.den.od + 24) % 24) || 24, kz = hod * 3600 / delkaZ(zz);
+                return `${hod} h za ${cislo(delkaZ(zz))} s · 1 s ve videu = ${cislo(Math.round(kz / 60))} min ve městě.`; })()) : null,
               i ? el('div', { className: 'vr-pod' }, el('span', { className: 'vr-pole-n' }, 'Přechod z předchozího', tipIk('prechod')),
                 el('div', { className: 'vr-radek' },
                   segment([['strih', 'Střih'], ['prolnuti', 'Prolnutí']], (v) => (zz.prechod?.druh || 'strih') === v, (v) => { zz.prechod = { druh: v, delka: zz.prechod?.delka || 1 }; vykresli(); }, 'vr-roste'),
@@ -329,14 +344,12 @@
         el('p', { className: 'vr-pozn' }, d.druh === 'video'
           ? `Celkem ${cislo(celkem)} s · ${Math.round(celkem * d.fps)} snímků · ${d.formaty.length} ${d.formaty.length === 1 ? 'formát' : d.formaty.length < 5 ? 'formáty' : 'formátů'}`
           : `${d.zabery.length} ${d.zabery.length === 1 ? 'fotka' : d.zabery.length < 5 ? 'fotky' : 'fotek'} × ${d.formaty.length} ${d.formaty.length === 1 ? 'formát' : 'formáty'}`),
-        prepinac('Zkušebně (pětina snímků)', zkusebne, (v) => { zkusebne = v; vykresli(); }, 'zkouska'),
+        prepinac(d.druh === 'video' ? `Zkušebně (rychlá kontrola, jen ${Math.round((d.fps || 30) / 5)} snímků/s, trhaně)` : 'Zkušebně', zkusebne, (v) => { zkusebne = v; vykresli(); }, 'zkouska'),
         el('div', { className: 'vr-radek' },
           tl('Uložit', uloz, 'vr-roste'),
           tl(beh?.bezi ? 'Vyrábí se…' : '🎬 Vyrobit', vyrob, 'vr-roste vr-hlavni-tl', { disabled: !!beh?.bezi })),
         el('p', { className: 'vr-zprava' + (hlaska[1] ? ' vr-chyba' : ''), id: 'vr-zprava', textContent: hlaska[0], hidden: !hlaska[0] }),
-        el('div', { id: 'vr-beh' }),
-        el('div', { className: 'vr-prikaz' }, el('code', { textContent: kom, title: kom }),
-          tl('Kopírovat', () => navigator.clipboard?.writeText(kom).then(() => zprava('Příkaz zkopírován.')), 'vr-mini', { title: 'Příkaz pro terminál' }))));
+        el('div', { id: 'vr-beh' })));                                     // řádek s příkazem pro terminál zrušen (Pavel 2026-11-27)
     kresliBeh(); kresliRamy();
     if (scroll != null) document.querySelector('#panel').scrollTop = scroll;          // překreslení nesmí panel odscrollovat
   }

@@ -8,12 +8,14 @@
   const DZM_DELKA = 60, DZM_OD = 4;                          // s skutečného času na 24 h, začátek v hodinách
   let dzmPred = null;
   const dzmCas = (h) => `${Math.floor(h)}:${String(Math.floor(h % 1 * 60 / 5) * 5).padStart(2, '0')}`;   // po 5 minutách, ať číslo neblikává
-  function dzmStart() {
+  // od = hodina začátku, delka = s skutečného času, hodin = kolik hodin ve městě za tu dobu uteče (video: záběr „Den za minutu“
+  // s vlastním rozsahem, nastroje-pavel/video.mjs přes __izo.dzmStart; 2026-11-27)
+  function dzmStart({ od = DZM_OD, delka = DZM_DELKA, hodin = 24 } = {}) {
     if (DZM) return;
     const s = pragueNow().s;
     dzmPred = { night: state.night };                        // vypínač „Podle skutečného času“ se nepřepíná (podleHodin() v 00-zaklad.js)
-    DZM = { t0: performance.now(), v0: Date.now() - (s - DZM_OD * 3600) * 1000, k: 86400 / DZM_DELKA };
-    $('dzm').checked = true; $('dzmCas').textContent = dzmCas(DZM_OD);
+    DZM = { t0: performance.now(), v0: Date.now() - (s - od * 3600) * 1000, k: hodin * 3600 / delka, od, delka, hodin };
+    $('dzm').checked = true; $('dzmCas').textContent = dzmCas(od);
     if (window.__test) window.__test.dzm = { start: true };
     requestAnimationFrame(dzmKrok);
   }
@@ -28,14 +30,15 @@
   function dzmKrok() {
     if (!DZM) return;
     const uteklo = (performance.now() - DZM.t0) / 1000;
-    if (uteklo >= DZM_DELKA) { dzmStop(); return; }
+    if (uteklo >= DZM.delka) { dzmStop(); return; }
     tickReal();                                              // denní doba ze slunce ve virtuálním čase
-    const h = (DZM_OD + uteklo / DZM_DELKA * 24) % 24;
+    const h = (DZM.od + uteklo / DZM.delka * DZM.hodin) % 24;
     $('dzmCas').textContent = dzmCas(h);
     if (window.__test) window.__test.dzm.h = h;
     requestAnimationFrame(dzmKrok);
   }
   $('dzmRadek').hidden = false;
   $('dzm').addEventListener('change', (e) => (e.target.checked ? dzmStart() : dzmStop()));
+  if (location.hostname === 'localhost') window.__izoDzm = { start: dzmStart, stop: dzmStop };   // video nástroj a náhled záběru
   $('night').addEventListener('input', () => { if (DZM) { dzmPred.night = state.night; dzmStop(); } });   // ruční denní doba ukázku ukončí
   $('realTime').addEventListener('change', () => { if (DZM) dzmStop(); });

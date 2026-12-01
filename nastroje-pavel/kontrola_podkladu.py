@@ -112,6 +112,10 @@ else:
 if os.path.exists('build/aktualizace/pripraveno'):
     kdy = open('build/aktualizace/pripraveno', encoding='utf-8').readline().strip()
     varovani.append(f'automat připravil nový web ({kdy}) a čeká na potvrzení – zeptej se Pavla, pak: sh nastroje-pavel/automat.sh nasad')
+# ── 6d. nedělní hlídač spotřeby Cloudflaru něco hlásil (2026-12-01; prázdný soubor = vše pod limity) ──
+if os.path.exists('build/aktualizace/cloudflare.txt'):
+    for r in open('build/aktualizace/cloudflare.txt', encoding='utf-8').read().split('\n'):
+        if r.strip(): varovani.append(f'{r.strip()} (nedělní hlídač; teď: node ~/Claude/Spolecne-nastroje/ucty/cloudflare_spotreba.mjs)')
 
 # ── 7. aktuálnost (jen v plném výpisu) ──
 if not TISE:

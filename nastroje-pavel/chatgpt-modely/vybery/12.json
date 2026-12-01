@@ -1,0 +1,56 @@
+{
+ "skupina": "12. výběr (ChatGPT)",
+ "zdroj": "Pavel 2026-12-01: menší sada se silem cukrovaru, okolí cukrovaru a další nejviditelnější budovy bez modelu (napady/CHATGPT-DAVKA-12.md); skupina = jedna stavba s více budovami",
+ "poznamky_davky": {
+  "a": "Silo bývalého cukrovaru u Krátké (Hodonín, obchodní zóna Cukrovar) a přístřešek kousek jižně. Silo je v datech jeden půdorys s nižší přístavbou: `laser.json` tam ukazuje až ~45 m (medián 12 m), dnes se v mapě kreslí jako hala 7,9 m. Je to výšková dominanta okolí: z laseru a ortofota urči, která část půdorysu je vysoký válec / věž sila a která nízká přístavba, a drž výšky podle laseru. Nejdřív zjisti, co je to za stavbu (historie cukrovaru, současné využití), a napiš to na začátek poznámek. Fotky jen podle mantinelů v zadání.",
+  "b": "Průmyslová zóna na jihu města u Bratislavské, Sportovní a U Elektrárny. Většina budov nemá adresu ani název: nejdřív zjisti, co v nich sídlí, a napiš to na začátek poznámek. Haly jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json`, drobnosti jen úsporně.",
+  "c": "Haly a provozy na západě (U Kyjovky, třída Bří Čapků) a na severovýchodě (Pánovská, Švabinského). Nejdřív zjisti, co v budovách sídlí, a napiš to na začátek poznámek. Tvar a výška střechy podle `orto.jpg` a `laser.json`."
+ },
+ "davky": {
+  "a": {
+   "Silo cukrovaru": [
+    "5be28ecc"
+   ],
+   "Přístřešek (Krátká)": [
+    "a1178ca2"
+   ]
+  },
+  "b": {
+   "Budova (Bratislavská)": [
+    "fc9d4c11"
+   ],
+   "Sklad (Sportovní)": [
+    "e88c4c35"
+   ],
+   "Hala (Sportovní)": [
+    "e66a746e"
+   ],
+   "Sklad (U Elektrárny)": [
+    "c337558e"
+   ],
+   "Budova (U Elektrárny)": [
+    "6762aa43"
+   ]
+  },
+  "c": {
+   "U Kyjovky 3928": [
+    "e5b05642"
+   ],
+   "Sklad (U Kyjovky)": [
+    "b52692a0"
+   ],
+   "třída Bří Čapků 2857": [
+    "00d86ec3"
+   ],
+   "Budova 2 (třída Bří Čapků)": [
+    "6089007a"
+   ],
+   "Hala (Pánovská)": [
+    "254abd59"
+   ],
+   "Budova (Švabinského)": [
+    "deea71b5"
+   ]
+  }
+ }
+}

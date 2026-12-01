@@ -1,0 +1,30 @@
+{
+  "nazev": "",
+  "druh": "foto",
+  "formaty": [
+    "1:1"
+  ],
+  "kratsi_strana": 1080,
+  "fps": 30,
+  "zvetseni": 1,
+  "zabery": [
+    {
+      "obdobi": "zima",
+      "cas": "2026-01-14T12:00:00+01:00",
+      "pocasi": "snow",
+      "delka": 6,
+      "body": [
+        {
+          "t": 0,
+          "ll": [
+            48.849161,
+            17.128247
+          ],
+          "m_na_px": 0.2,
+          "noc": 0
+        }
+      ]
+    }
+  ],
+  "titulek": false
+}

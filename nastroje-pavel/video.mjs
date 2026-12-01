@@ -11,7 +11,8 @@
 //
 // Předvolba: { nazev, druh: video|foto, formaty: ["1:1","4:5","9:16","16:9"], kratsi_strana: 1080, fps: 30, zvetseni: 1|2,
 //   titulek: { nadpis, podnadpis } | false, zabery: [{ obdobi: jaro|leto|podzim|zima, cas: ISO čas, pocasi: clear|rain|snow…,
-//   prechod: { druh: prolnuti|strih, delka: s }, delka: s, body: [{ t: s, ll: [lat, lon], m_na_px: metrů na pixel výstupu, noc: 0–1 }] }] }
+//   prechod: { druh: prolnuti|strih, delka: s }, delka: s, den: { od: h, do: h } (Den za minutu: za záběr uteče čas od–do),
+//   body: [{ t: s, ll: [lat, lon], m_na_px: metrů na pixel výstupu, noc: 0–1 }] }], smycka: true (konec se prolne do začátku) }
 // Body jsou klíčové snímky kamery; co bod neuvede, zůstává z předchozího. Délka záběru = čas posledního bodu, nebo „delka“,
 // je-li delší: jeden bod + delka = kamera stojí (čas ve městě běží: auta, lidé, počasí). Mezi body jede kamera S-křivkou, přiblížení
 // geometricky (stejně rychle dovnitř i ven). Foto bere z každého záběru první bod.
@@ -75,6 +76,8 @@ const ZABERY = P.zabery.map((z, i) => {
   // délka = poslední bod, nebo „delka“ záběru, je-li delší (jeden bod + delka = kamera stojí, Pavel 2026-11-26)
   const delka = Math.max(body[body.length - 1].t, +z.delka || 0);
   if (DRUH === 'video' && !(delka > 0)) chyba(`záběr ${i + 1}: nulová délka (přidej bod s časem, nebo delka)`);
+  // Den za minutu (2026-11-27): za dobu záběru uteče ve městě čas od „od“ do „do“ (hodiny, přes půlnoc jde: od 18 do 6)
+  if (z.den && !(z.den.od >= 0 && z.den.od < 24 && z.den.do >= 0 && z.den.do <= 24 && z.den.od !== z.den.do)) chyba(`záběr ${i + 1}: den potřebuje od a do (hodiny 0–24, různé)`);
   return { ...z, body, delka, prechod: i ? (z.prechod || { druh: 'strih' }) : null };
 });
 
@@ -111,7 +114,8 @@ let p, hlidaceVarovany = false;
 // hlídače (HLIDACE níž) a při chybě zapíše jejich záznam do ladeni/video-chyby.log (JSON na řádek). Rozbor v napady/VIDEO.md.
 let kde = '';
 const LOG = path.join(KOREN, 'ladeni', 'video-chyby.log');
-const tik = async (ms) => { try { await p.clock.runFor(ms); } catch (e) {
+let HODINY = 0;                                                          // kolik ms hodiny stránky celkem ušly (snímky + čekání)
+const tik = async (ms) => { HODINY += ms; try { await p.clock.runFor(ms); } catch (e) {
   const z = await p.evaluate(() => { const vp = window.__izo.viewer.viewport, c = vp.getCenter(true);
     const r = { stred: [c.x, c.y], zoom: vp.getZoom(true), pohled: window.__izo.pohled(), cas: Date.now(), nan: window.__nanZaznam || [] };
     window.__nanZaznam = []; return r; }).catch((x) => ({ chyba_zaznamu: x.message }));
@@ -192,17 +196,24 @@ async function otevri(z, f, view) {
 }
 
 // kamera: m_na_px je na pixel VÝSTUPU; stránka má zvetseni× větší pixely → obrazovkových px na px prohlížeče = UM / (m × ZV)
-const nastav = (k) => p.evaluate(([lat, lon, m, n]) => {
+// noc: denní doba z bodu kamery; při Dni za minutu ji řídí virtuální hodiny (ruční posuvník by ukázku ukončil)
+const nastav = (k, noc = true) => p.evaluate(([lat, lon, m, n]) => {
   const z = window.__izo, v = z.viewer.viewport, [ix, iy] = z.ll2img(lat, lon);
   v.zoomTo(m * z.W / v.getContainerSize().x, null, true); v.panTo(new OpenSeadragon.Point(ix / z.W, iy / z.W), true);
+  if (n === null) return;
   const e = document.querySelector('#night'), hod = Math.round(n * 100);
   if (+e.value !== hod) { e.value = hod; e.dispatchEvent(new Event('input')); }
-}, [k.ll[0], k.ll[1], UM / (k.m * ZV), k.noc]);
+}, [k.ll[0], k.ll[1], UM / (k.m * ZV), noc ? k.noc : null]);
+const hodinDne = (d) => ((d.do - d.od + 24) % 24) || 24;
+// za z.delka s uteče hodinDne hodin; ukázka trvá o 1 s déle (stejnou rychlostí), ať se nevypne na posledním snímku
+const denStart = (z) => p.evaluate(([od, hodin, delka]) => { window.__izoDzm.stop(); window.__izoDzm.start({ od, hodin, delka }); },
+  [z.den.od, hodinDne(z.den) * (z.delka + 1) / z.delka, z.delka + 1]);
 
 const ffmpeg = (a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a], { stdio: 'inherit' });
 const vysledky = [], kontroly = [];
 // průběh pro režim ?video (nahled_server.py čte řádky PRUBEH hotovo/celkem): snímky všech formátů, fotka = 1
-const nSnimku = (z) => DRUH === 'foto' ? 1 : Math.max(2, Math.round(z.delka * FPS * (ZKOUSKA ? 0.2 : 1)));
+const FPS_V = ZKOUSKA ? FPS * 0.2 : FPS;                                 // snímků za sekundu výsledného videa (zkouška: pětina, stejné tempo)
+const nSnimku = (z) => DRUH === 'foto' ? 1 : Math.max(2, Math.round(z.delka * FPS_V));
 const CELKEM = formaty.length * ZABERY.reduce((s, z) => s + nSnimku(z), 0);
 let hotovo = 0;
 const prubeh = (krok = 1) => { hotovo += krok; if (hotovo === CELKEM || hotovo % 10 === 0) console.log(`PRUBEH ${hotovo}/${CELKEM}`); };
@@ -231,25 +242,43 @@ for (const f of formaty) {
       await otevri(z, f, view);
       const n = nSnimku(z);                                              // zkouška: pětina snímků, rychlá kontrola scén
       await nastav(kamera(z.body, 0)); await cekej('start', nacteno);
+      // Den za minutu: virtuální hodiny jedou s hodinami stránky; o 1 s delší, ať se ukázka nevypne na posledním snímku
+      if (z.den) await denStart(z);
+      // Hodiny stránky jdou přesně s videem (2026-11-27, Pavel: „video je rychlejší než pohyb na mapě“): čekání na dlaždice
+      // posouvá hodiny navíc (~13 % při pohybu kamery), proto další snímek popojde jen o zbytek do cíle j × 1/fps (aspoň 16 ms,
+      // jinak by se snímek nepřekreslil). Zkouška má pětinu snímků, ale skutečné tempo (méně snímků za sekundu).
+      const krok = 1000 / FPS_V, h0 = HODINY, casy = [];
       for (let j = 0; j < n; j++) {
         kde = `${f} záběr ${i + 1} snímek ${j + 1}`;
-        await nastav(kamera(z.body, z.delka * j / (n - 1)));
-        await tik(1000 / FPS); await cekej('dlaždice', nacteno);
+        await nastav(kamera(z.body, z.delka * j / (n - 1)), !z.den);
+        // dluh z čekání splácet po kouscích (krok nejvýš o čtvrtinu kratší), ať se pohyb jen nepatrně zpomalí, ne zaškube
+        await tik(Math.max(16, krok * 0.75, h0 + (j + 1) * krok - HODINY)); await cekej('dlaždice', nacteno);
+        casy.push(HODINY);
         await p.screenshot({ path: path.join(dir, String(j + 1).padStart(5, '0') + '.png') });
         prubeh();
       }
-      delky.push(n / FPS);
+      delky.push(n / FPS_V);
+      const odch = (HODINY - h0) / (n * krok) - 1, kroky = casy.slice(1).map((c, k) => c - casy[k]);
+      console.log(`  hodiny stránky proti videu: ${odch >= 0 ? '+' : ''}${(100 * odch).toFixed(1)} % · krok mezi snímky ${Math.round(Math.min(...kroky))}–${Math.round(Math.max(...kroky))} ms (cíl ${Math.round(krok)}, mimo cíl ${kroky.filter((k) => Math.abs(k - krok) > 2).length} z ${kroky.length})`);
       for (const j of [1, Math.ceil(n / 2), n]) kontrola.push(path.join(dir, String(j).padStart(5, '0') + '.png'));
       console.log(`  záběr ${i + 1}: ${n} snímků`);
     }
     // složení: přechody (prolnutí = xfade, střih = concat), zvětšení bez vyhlazování, H.264 pro sítě
-    const vstupy = ZABERY.flatMap((z, i) => ['-framerate', String(FPS), '-i', path.join(dirF, String(i + 1), '%05d.png')]);
+    const vstupy = ZABERY.flatMap((z, i) => ['-framerate', String(FPS_V), '-i', path.join(dirF, String(i + 1), '%05d.png')]);
     const casti = []; let cur = '[0:v]', celkem = delky[0];
     for (let i = 1; i < ZABERY.length; i++) {
-      const pr = ZABERY[i].prechod, d = Math.min((pr.delka || 1) * (ZKOUSKA ? 0.2 : 1), delky[i - 1], delky[i]) ;
+      const pr = ZABERY[i].prechod, d = Math.min(pr.delka || 1, delky[i - 1], delky[i]);
       if (pr.druh === 'prolnuti') { casti.push(`${cur}[${i}:v]xfade=transition=fade:duration=${d.toFixed(3)}:offset=${(celkem - d).toFixed(3)}[v${i}]`); celkem += delky[i] - d; }
       else { casti.push(`${cur}[${i}:v]concat=n=2:v=1:a=0[v${i}]`); celkem += delky[i]; }
       cur = `[v${i}]`;
+    }
+    // smyčka (2026-11-27): posledních ds s se prolne do prvních ds s, ty se uříznou → konec plynule navazuje na začátek
+    // (Reels a Stories se přehrávají dokola). Video je o ds kratší; ds = 1 s, u krátkého videa nejvýš čtvrtina.
+    const ds = P.smycka ? Math.min(1, celkem / 4) : 0;
+    if (ds) {
+      casti.push(`${cur}split[sa][sb]`, `[sa]trim=0:${ds.toFixed(3)},setpts=PTS-STARTPTS[sA]`, `[sb]trim=${ds.toFixed(3)},setpts=PTS-STARTPTS[sB]`,
+        `[sB][sA]xfade=transition=fade:duration=${ds.toFixed(3)}:offset=${(celkem - 2 * ds).toFixed(3)}[smycka]`);
+      cur = '[smycka]'; celkem -= ds;
     }
     casti.push(`${cur}scale=iw*${ZV}:ih*${ZV}:flags=neighbor,format=yuv420p[ven]`);
     const mp4 = path.join(OUT, `${JMENO}-${nazevF(f)}${pripona}.mp4`);

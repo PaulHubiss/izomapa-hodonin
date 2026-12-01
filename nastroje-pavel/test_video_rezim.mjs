@@ -72,6 +72,9 @@ ok((await fetch('http://localhost:8000/_video/vystup/..%2F..%2Fsite/index.html')
 
 // 4. render tlačítkem (zkušebně), až po přehratelné video
 if (!process.argv.includes('--bez-renderu') && d) {
+  // zkušebně je od 2026-11-27 ve výchozím stavu vypnuté (Pavel bral trhané zkušební video za chybu) → zapnout
+  ok(!(await p.locator('label.vr-prepinac', { hasText: 'Zkušebně' }).locator('input').isChecked()), 'zkušebně je ve výchozím stavu vypnuté');
+  await p.locator('label.vr-prepinac', { hasText: 'Zkušebně' }).click();
   await p.getByRole('button', { name: '🎬 Vyrobit' }).click();
   await p.waitForFunction(() => /Vyrábím/.test(document.querySelector('.vr-beh-stav')?.textContent || ''), null, { timeout: 15000 });
   await p.waitForFunction(() => /Hotovo|chybou/.test(document.querySelector('.vr-beh-stav')?.textContent || ''), null, { timeout: 300000, polling: 1000 });
@@ -83,8 +86,23 @@ if (!process.argv.includes('--bez-renderu') && d) {
   ok(rz.status === 206 && (await rz.arrayBuffer()).byteLength === 100, 'video jde stahovat po kouscích (Range 206, Safari ho přehraje)');
   ok(await p.locator('video.vr-nahled').count() === 1, 'v kartě je náhled videa');
   const dur = +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4], { encoding: 'utf8' });
-  ok(Math.abs(dur - 0.4) < 0.1, `statický záběr 2 s zkušebně = ${dur.toFixed(2)} s (pětina)`);
+  // zkouška má pětinu snímků, ale skutečné tempo (2026-11-27: dřív byla 5× zrychlená a Pavel ji porovnával s mapou)
+  ok(Math.abs(dur - 2) < 0.25, `statický záběr 2 s zkušebně = ${dur.toFixed(2)} s (skutečné tempo, pětina snímků)`);
+  ok(await p.locator('#vr-beh').evaluate((e) => !/null/.test(e.textContent)), 'výsledek v kartě bez textů „null“');
+  ok(await p.locator('.vr-prikaz').count() === 0, 'karta bez řádku s příkazem pro terminál');
 }
+
+// 5. Den za minutu a smyčka (2026-11-27): přepínače se uloží do předvolby (výrobu hlídá test_video_den.mjs)
+await p.locator('.vr-zaber-telo label.vr-prepinac', { hasText: 'Den za minutu' }).click();     // (stejný text má i menu Vzhled)
+await p.getByLabel('Den za minutu od').selectOption('8');
+await p.getByText('Smyčka (konec navazuje na začátek)').click();
+ok(/8 h|14 h/.test(await p.locator('.vr-zaber-telo').textContent()), 'u záběru je vidět, kolik hodin za záběr uteče');
+await p.evaluate(() => { document.querySelector('#vr-zprava').textContent = ''; });
+await p.getByRole('button', { name: 'Uložit' }).click();
+await p.waitForFunction(() => /Uloženo|selhal|neodpovídá|Vyplň/.test(document.querySelector('#vr-zprava')?.textContent || ''), null, { timeout: 10000 });
+{ const d2 = JSON.parse(fs.readFileSync(SOUBOR, 'utf8'));
+  ok(d2.zabery[0].den?.od === 8 && d2.zabery[0].den?.do === 22, `Den za minutu v předvolbě (${JSON.stringify(d2.zabery[0].den)})`);
+  ok(d2.smycka === true, 'smyčka v předvolbě'); }
 
 if (process.argv.includes('--snimek')) {
   await p.getByRole('button', { name: '+ Nový záběr' }).click();

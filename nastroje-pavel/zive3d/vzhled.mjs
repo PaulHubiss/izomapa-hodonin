@@ -15,6 +15,14 @@ const VARIANTY = {
   sepie: { barvy: 'sepie' },
   syte: { barvy: 'syte' },
   noc: { noc: 1 },
+  noc_18: { noc: 1, hodina: 18 },
+  noc_23: { noc: 1, hodina: 23 },
+  noc_2: { noc: 1, hodina: 2 },
+  noc_530: { noc: 1, hodina: 5.5 },
+  noc_rozedni_67: { noc: 1, hodina: 6.7 },
+  noc_rozedni_73: { noc: 1, hodina: 7.3 },
+  noc_soumrak_163: { noc: 1, hodina: 16.3 },
+  noc_sovy_4: { noc: 1, hodina: 4 },
   kouty: { kouty: 1 },
   kreslene: { kreslene: 1 },
   film: { film: 2 },
@@ -34,12 +42,14 @@ const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
 const chyby = [];
 page.on('pageerror', (e) => chyby.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) chyby.push(m.text()); });
-const q = new URLSearchParams({ dir: A.dir || 'build/zive3d/vyrez/namesti', season: A.season || 'autumn' });
+const q = new URLSearchParams({ dir: A.dir || 'build/zive3d/vyrez/namesti', season: A.season || 'autumn', ...(A.vadne ? { vadne: 1 } : {}) });
 await page.goto(`http://127.0.0.1:8793/zive3d.html?${q}`);
 await page.evaluate(() => sessionStorage.clear());
 await page.reload();
 await page.waitForFunction(() => window.READY && window.ZIVE, null, { timeout: 120000 });
-await page.evaluate(() => { const c = window.ZIVE.controls; c.object.zoom = 2.2; c.object.updateProjectionMatrix(); c.update(); });
+// zoom=8 (blízko), jen=noc (jen varianty, jejichž jméno obsahuje text)
+await page.evaluate((z) => { const c = window.ZIVE.controls; c.object.zoom = z; c.object.updateProjectionMatrix(); c.update(); }, +(A.zoom || 2.2));
+if (A.jen) for (const k of Object.keys(VARIANTY)) if (!k.includes(A.jen)) delete VARIANTY[k];
 fs.mkdirSync('snimky', { recursive: true });
 const vychozi = await page.evaluate(() => ({ ...window.ZIVE.VZ }));
 for (const [jm, v] of Object.entries(VARIANTY)) {
@@ -49,9 +59,22 @@ for (const [jm, v] of Object.entries(VARIANTY)) {
   await page.screenshot({ path: `snimky/zive3d-vzhled-${jm}.png` });
   console.log(`${jm}: ${fps ?? '?'} snímků/s`);
 }
-// panel otevřený (kontrola rozhraní)
-await page.click('#z-tlacitko');
-await page.waitForTimeout(300);
-await page.screenshot({ path: 'snimky/zive3d-vzhled-panel.png' });
+// předvolby (jen ty bez jiného ročního období – ty by stránku přenačetly; zimu: season=winter)
+const pred = await page.evaluate(() => Object.entries(window.ZIVE.PREDVOLBY).map(([k, p]) => [k, p.sezona || '']));
+for (const [k, s] of pred) {
+  if (s && s !== (A.season || 'autumn')) continue;
+  const ok = await page.evaluate((k) => { window.ZIVE.pouzijPredvolbu(k); return window.ZIVE.jePredvolba(k); }, k);
+  await page.waitForTimeout(800);
+  const fps = await page.evaluate(() => window.ZIVE.MERENI.at(-1)?.fps);
+  await page.screenshot({ path: `snimky/zive3d-predvolba-${k}.png` });
+  console.log(`předvolba ${k}: ${fps ?? '?'} snímků/s${ok ? '' : ' ❌ tlačítko se neoznačilo'}`);
+}
+// listování předvolbami: klávesa → a ← (Jako izomapa → Maketa na stole → zpět); menu a jeho texty: menu.mjs
+await page.evaluate(() => window.ZIVE.pouzijPredvolbu('izomapa'));
+await page.keyboard.press('ArrowRight');
+const poSipce = await page.evaluate(() => window.ZIVE.jePredvolba('maketa'));
+await page.keyboard.press('ArrowLeft');
+const zpet = await page.evaluate(() => window.ZIVE.jePredvolba('izomapa'));
+console.log(poSipce && zpet ? '✅ šipky listují předvolbami' : `❌ šipky: → ${poSipce}, ← ${zpet}`);
 console.log(chyby.length ? `❌ chyby:\n${chyby.join('\n')}` : '✅ bez chyb v konzoli');
 await browser.close();

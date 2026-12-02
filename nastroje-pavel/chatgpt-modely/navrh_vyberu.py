@@ -52,19 +52,38 @@ for r in radky:                                           # pořadí podle vidit
     stavby.append({'druh': druh, 'adr': (adr[0] if len(adr) == 1 else f"{adr[0]} a další") if adr else None,
                    'oids': [q['oid'] for q in clen], 'px': sum(q['px'] for q in clen), 'ulice': ul, 'xy': (round(c.x), round(c.y))})
 for s in stavby: s['nazev'] = s['adr'] or f"{s['druh']} ({s['ulice']})"
+# jména z dřívějších výběrů (pamatky/navic.json) jsou obsazená: číslovat dál (2026-12-02, 13. výběr narazil na 9 shod)
+obsazeno = {d['nazev'] for d in json.load(open('pamatky/navic.json', encoding='utf-8'))}
+
+
+def uz_cisel(s):                                          # kolik čísel už má tenhle název v dřívějších výběrech
+    if s['adr']:
+        n = s['adr']; return max([1] * (n in obsazeno) + [int(m[1]) for o in obsazeno if (m := re.fullmatch(re.escape(n) + r' \((\d+)\)', o))] or [0])
+    n = f"{s['druh']} ({s['ulice']})"
+    return max([1] * (n in obsazeno) + [int(m[1]) for o in obsazeno if (m := re.fullmatch(re.escape(s['druh']) + r' (\d+) \(' + re.escape(s['ulice']) + r'\)', o))] or [0])
+
+
 pocet = {}
 for s in stavby: pocet[s['nazev']] = pocet.get(s['nazev'], 0) + 1
 cislo = {}
 for s in stavby:                                          # stejný název: pořadové číslo podle viditelnosti
     n = s['nazev']
-    if pocet[n] > 1: cislo[n] = cislo.get(n, 0) + 1; s['nazev'] = f"{s['druh']} {cislo[n]} ({s['ulice']})" if not s['adr'] else f"{n} ({cislo[n]})"
+    if n not in cislo: cislo[n] = uz_cisel(s)
+    if pocet[n] > 1 or cislo[n]:
+        cislo[n] += 1; s['nazev'] = f"{s['druh']} {cislo[n]} ({s['ulice']})" if not s['adr'] else f"{n} ({cislo[n]})"
 stavby.sort(key=lambda s: (s['ulice'], -s['px']))
 davky = {}
 for i, s in enumerate(stavby): davky.setdefault('abcdefghijklmnopqrstuvwxyz'[i // DAVKA], {})[s['nazev']] = s['oids']
 ks = list(davky)
 if len(ks) > 1 and len(davky[ks[-1]]) < 3: davky[ks[-2]].update(davky.pop(ks[-1]))   # zbytek do poslední plné dávky
-out = {'skupina': f'{CISLO}. výběr (ChatGPT)', 'zdroj': f'Pavel 2026-11-27: nejviditelnější budovy bez modelu (napady/CHATGPT-DAVKA-{CISLO}.md); skupina = jedna stavba s více budovami',
-       'davky': davky}
+import datetime
+# obecný pokyn ke každé dávce (jako v 11. výběru); zvláštnosti jednotlivých staveb doplnit do souboru ručně
+pozn = {d: f"Budovy u ulic {', '.join(sorted({s['ulice'] for s in stavby if s['nazev'] in st}))}. Většina nemá název a část ani adresu: "
+           "nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: "
+           "drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), "
+           "drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč." for d, st in davky.items()}
+out = {'skupina': f'{CISLO}. výběr (ChatGPT)', 'zdroj': f'Pavel {datetime.date.today()}: nejviditelnější budovy bez modelu (napady/CHATGPT-DAVKA-{CISLO}.md); skupina = jedna stavba s více budovami',
+       'poznamky_davky': pozn, 'davky': davky}
 f = f'nastroje-pavel/chatgpt-modely/vybery/{CISLO}.json'
 json.dump(out, open(f, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 for d, st in davky.items():

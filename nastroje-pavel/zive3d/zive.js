@@ -19,11 +19,11 @@ const DOTYK = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
 const vyskaTerenu = (x, z) => pamVyska(x, -z);                  // three (x, z) → výška terénu
 
 // ---------- nastavení vzhledu (přežije přenačtení kvůli ročnímu období) ----------
-const KLIC = `zive3d:${PARAMS.dir || ''}`;
+const KLIC = `zive3d4:${PARAMS.dir || ''}`;                     // 2 = pixel 1×, 3 = 3D stromy, 4 = levé menu a hodina 0–24 (staré nastavení neplatí)
 const ULOZENO = (() => { try { return JSON.parse(sessionStorage.getItem(KLIC) || 'null'); } catch { return null; } })();
 const VZ = Object.assign({
-  kamera: 'volna', pix: Math.max(1, Math.min(4, Math.round(parseFloat(PARAMS.pix ?? '2')))), obrysy: 1, kouty: 0, kreslene: 0,
-  maketa: 0, film: 0, barvy: 'prirozene', noc: 0, slunce: 'puvodni', pocasi: 'jasno', mlha: 0,
+  kamera: 'volna', pix: Math.max(1, Math.min(4, Math.round(parseFloat(PARAMS.pix ?? '1')))), obrysy: 1, kouty: 0, kreslene: 0,
+  maketa: 0, film: 0, barvy: 'prirozene', noc: 0, hodina: 21, slunce: 'puvodni', pocasi: 'jasno', mlha: 0, zivot: 1, auta: 1, stromy: '3d', vlny: 1, realny: 0,
 }, ULOZENO?.vz || {});
 const BARVY = {                                                   // násobení, posun, sytost, kontrast, vinětace
   prirozene: { t: [1, 1, 1], l: [0, 0, 0], s: 1, c: 1, v: 0, nazev: 'Přirozené' },
@@ -36,6 +36,22 @@ const BARVY = {                                                   // násobení,
 // slunce: hodina → směr (azimut od severu po směru hodin, výška nad obzorem); 'puvodni' = jako v mapě
 const SLUNCE = { puvodni: null, rano: 8, poledne: 12, odpoledne: 15.5, vecer: 18.5 };
 const SUN0 = SUN.clone();
+// předvolby: celá kombinace vzhledu jedním klepnutím (kameru nemění); sezona = přenačtení s jiným obdobím
+const ZAKLAD = { pix: 1, obrysy: 1, kouty: 0, kreslene: 0, maketa: 0, film: 0, barvy: 'prirozene', noc: 0, hodina: 21, slunce: 'puvodni', pocasi: 'jasno', mlha: 0 };
+const PREDVOLBY = {
+  izomapa: { nazev: 'Jako izomapa' },
+  maketa: { nazev: 'Maketa na stole', maketa: 2, film: 1, slunce: 'odpoledne', barvy: 'syte', kouty: 1 },
+  zlata: { nazev: 'Zlatá hodinka', slunce: 'vecer', barvy: 'zlata', mlha: 1, film: 1 },
+  ranni: { nazev: 'Ranní opar', slunce: 'rano', barvy: 'rano', mlha: 2 },
+  dest: { nazev: 'Deštivé odpoledne', slunce: 'odpoledne', pocasi: 'dest', barvy: 'rano', mlha: 1, film: 1 },
+  pohlednice: { nazev: 'Retro pohlednice', slunce: 'poledne', barvy: 'retro', film: 2 },
+  komiks: { nazev: 'Komiks', pix: 3, obrysy: 2, kreslene: 1, kouty: 1, barvy: 'syte' },
+  noc: { nazev: 'Noční město', noc: 1, mlha: 1, film: 1 },
+  zima: { nazev: 'Zimní večer', sezona: 'winter', noc: 1, hodina: 18, pocasi: 'snih', mlha: 1, barvy: 'rano' },
+  noc_plyne: { nazev: 'Den za minutu', noc: 1, hodina: 'plyne', film: 1 },
+  podzim: { nazev: 'Podzimní odpoledne', sezona: 'autumn', slunce: 'odpoledne', barvy: 'zlata', pocasi: 'mraky', film: 1 },
+};
+const predvolbaVZ = (p) => { const { nazev, sezona, ...v } = PREDVOLBY[p]; return { ...ZAKLAD, ...v }; };
 
 // ---------- kamery ----------
 renderer.domElement.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none';
@@ -48,7 +64,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.12;
 controls.minPolarAngle = THREE.MathUtils.degToRad(15);
 controls.maxPolarAngle = THREE.MathUtils.degToRad(80);
-controls.minZoom = 0.4; controls.maxZoom = 12;
+controls.minZoom = 0.4; controls.maxZoom = 30;                  // 30× = chodec asi 20 bodů vysoký (život ve výřezu)
 controls.zoomToCursor = true;
 controls.update();
 controls.saveState();                                            // R = zpět na výchozí pohled
@@ -63,22 +79,34 @@ const pctl = new OrbitControls(pcam, renderer.domElement);
 pctl.enabled = false; pctl.enableDamping = true; pctl.dampingFactor = 0.1;
 pctl.minDistance = 6; pctl.maxDistance = 420;
 pctl.minPolarAngle = THREE.MathUtils.degToRad(35); pctl.maxPolarAngle = THREE.MathUtils.degToRad(88);
+// „Procházka“: stejná perspektivní kamera, řízení z chuze.js (výška očí, kolize s domy, stromy a vodou)
+const PREK = PREKAZKY(vyskaTerenu);
+const chuze = CHUZE(pcam, renderer.domElement, PREK);
+const ridic = AUTA ? RIDIC(pcam, renderer.domElement, PREK) : null;   // hra: Kamera → Za volantem (ridic.js)
 let aktivni = cam, actl = controls;
 function nastavKameru() {
-  const ulice = VZ.kamera === 'ulice';
-  if (ulice && aktivni !== pcam) {                               // z ulice: nad bodem, kam se dívá svrchní kamera
-    const t = controls.target.clone(); t.y = vyskaTerenu(t.x, t.z) + 2;
+  if (VZ.kamera === 'auto' && !ridic) VZ.kamera = 'volna';
+  const ulice = VZ.kamera === 'ulice', jde = VZ.kamera === 'chuze', ridi = VZ.kamera === 'auto';
+  const bod = actl === controls ? controls.target.clone() : actl === pctl ? pctl.target.clone()
+    : actl === ridic ? new THREE.Vector3(ridic.poz.x, 0, -ridic.poz.y) : new THREE.Vector3(chuze.poz.x, 0, -chuze.poz.y);
+  if (ulice && actl !== pctl) {                                  // z ulice: nad bodem, kam se dívá svrchní kamera (nebo kde stojí chodec)
+    const t = bod; t.y = vyskaTerenu(t.x, t.z) + 2;
     const az = Math.atan2(camDir.x, camDir.z);
     pctl.target.copy(t);
     pcam.position.set(t.x + Math.sin(az) * 70 * Math.cos(0.2), t.y + 70 * Math.sin(0.2), t.z + Math.cos(az) * 70 * Math.cos(0.2));
     pctl.update();
   }
-  if (!ulice && aktivni === pcam) {                              // zpět nahoru nad bod, kam se díval chodec
-    const d = cam.position.clone().sub(controls.target);
-    controls.target.copy(pctl.target); cam.position.copy(pctl.target).add(d);
+  if (jde && actl !== chuze) chuze.zacni(bod.x, -bod.z, Math.atan2(camDir.z, -camDir.x));   // směr chůze = směr pohledu
+  if (ridi && actl !== ridic) ridic.zacni(bod.x, -bod.z);         // auto na nejbližší silnici
+  const persp = ulice || jde || ridi;
+  if (!persp && aktivni === pcam) {                              // zpět nahoru nad bod, kam se díval chodec / kde je auto
+    const d = cam.position.clone().sub(controls.target); bod.y = vyskaTerenu(bod.x, bod.z);
+    controls.target.copy(bod); cam.position.copy(bod).add(d);
   }
-  aktivni = ulice ? pcam : cam; actl = ulice ? pctl : controls;
-  controls.enabled = !ulice; pctl.enabled = ulice;
+  aktivni = persp ? pcam : cam; actl = ridi ? ridic : jde ? chuze : ulice ? pctl : controls;
+  controls.enabled = !persp; pctl.enabled = ulice; chuze.ukaz(jde); ridic?.ukaz(ridi);
+  pcam.fov = jde ? 70 : ridi ? 62 : 55; pcam.updateProjectionMatrix();
+  menuKamera();                                                   // menu (menu.js): herní lišta a ukazatele, nebo prohlížení
   for (const c of [controls, pctl]) { c.autoRotate = VZ.kamera === 'dron' && c === controls; c.autoRotateSpeed = 0.7; }
 }
 
@@ -154,14 +182,17 @@ const POST = new THREE.ShaderMaterial({
       if (uMlha > 0.0) {
         float f = uPersp > 0.5 ? smoothstep(40.0, 900.0 / uMlha, d) : smoothstep(uDcil - 150.0, uDcil + 700.0 / uMlha, d);
         if (pozadi) f = uPersp > 0.5 ? 1.0 : 0.0;
-        vec3 mc = uNoc > 0.5 ? vec3(0.05, 0.06, 0.1) : vec3(0.78, 0.83, 0.88);
+        vec3 mc = mix(vec3(0.78, 0.83, 0.88), vec3(0.05, 0.06, 0.1), uNoc);
         c = mix(c, mc, f * min(0.45 * uMlha, 0.85));
       }
-      // noc: ztmavit a zmodrat den, přičíst světla a jejich záři (8 vzorků okolí)
-      if (uNoc > 0.5) {
+      // noc: ztmavit a zmodrat den, přičíst světla a jejich záři (8 vzorků okolí); uNoc 0–1 = soumrak a rozednívání,
+      // světla při rozednívání pohasínají rychleji, než se rozjasní (uNoc²)
+      if (uNoc > 0.001) {
         vec3 l = texture2D(tL, vUv).rgb, g = vec3(0.0);
         for (int i = 0; i < 8; i++) { float u = float(i) * 0.7854; g += texture2D(tL, vUv + vec2(cos(u), sin(u)) * px * 3.0).rgb; }
-        c = c * vec3(0.20, 0.24, 0.40) + l * 1.1 + g / 8.0 * 0.55;
+        vec3 tma = c * mix(vec3(1.0), vec3(0.20, 0.24, 0.40), uNoc);
+        if (pozadi) tma = mix(c, vec3(0.0), uNoc);
+        c = tma + (l * 1.1 + g / 8.0 * 0.55) * uNoc * uNoc;
       }
       // barevné ladění
       c = c * uT + uL;
@@ -219,13 +250,16 @@ addEventListener('resize', velikost);
 // ---------- slunce: směr a nová stínová mapa (stejný postup jako render.html, jen na výřez) ----------
 const bb = window.TREE_BB;
 const stinMat = new THREE.MeshDepthMaterial();
-function nastavSlunce() {
-  const h = SLUNCE[VZ.slunce];
-  if (h == null) SUN.copy(SUN0);
-  else {
-    const az = THREE.MathUtils.degToRad(90 + (h - 6) * 15), el = THREE.MathUtils.degToRad(Math.max(7, 58 * Math.sin(Math.PI * (h - 6) / 12)));
-    SUN.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
-  }
+// směr slunce: hodina (číslo) → azimut od severu po směru hodin a výška nad obzorem; null = jako v mapě. Jen osvětlení,
+// stínová mapa až v nastavSlunce (táhnutí hodiny v menu a Den za minutu mění směr hned, stín méně často)
+function smerSlunce(h) {
+  if (h == null) { SUN.copy(SUN0); return; }
+  h = Math.min(18.6, Math.max(6.4, h));
+  const az = THREE.MathUtils.degToRad(90 + (h - 6) * 15), el = THREE.MathUtils.degToRad(Math.max(7, 58 * Math.sin(Math.PI * (h - 6) / 12)));
+  SUN.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+}
+function nastavSlunce(hodina) {
+  smerSlunce(hodina ?? (typeof VZ.slunce === 'number' ? VZ.slunce : SLUNCE[VZ.slunce]));
   const lc = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
   lc.position.copy(SUN).multiplyScalar(3000); lc.lookAt(0, 0, 0); lc.updateMatrixWorld(); lc.layers.enable(2);
   const inv = lc.matrixWorldInverse;
@@ -249,16 +283,19 @@ function pouzij() {                                               // nastavení 
   const B = BARVY[VZ.barvy] || BARVY.prirozene;
   const U = POST.uniforms;
   U.uObrys.value = [0, 1, 1.8][VZ.obrysy]; U.uAO.value = VZ.kouty; U.uPoster.value = VZ.kreslene;
-  U.uTilt.value = [0, 0.6, 1.0][VZ.maketa]; U.uFilm.value = [0, 0.6, 1.0][VZ.film]; U.uNoc.value = VZ.noc;
+  U.uTilt.value = [0, 0.6, 1.0][VZ.maketa]; U.uFilm.value = [0, 0.6, 1.0][VZ.film];   // uNoc nastavuje kresli() podle hodiny
   U.uMraky.value = VZ.pocasi === 'jasno' ? 0 : 1; U.uDest.value = VZ.pocasi === 'dest' ? 1 : 0; U.uSnih.value = VZ.pocasi === 'snih' ? 1 : 0;
   U.uMlha.value = [0, 1, 2.2][VZ.mlha];
   U.uT.value.fromArray(B.t); U.uL.value.fromArray(B.l); U.uS.value = B.s; U.uC.value = B.c; U.uV.value = B.v;
-  if (pouzij.slunce !== VZ.slunce) { pouzij.slunce = VZ.slunce; nastavSlunce(); }
+  if (pouzij.slunce !== VZ.slunce && VZ.hodina !== 'plyne') { pouzij.slunce = VZ.slunce; nastavSlunce(); }
+  for (const u of VODA_U) u.value.w = VZ.vlny && VYR?.voda ? 1 : 0;   // vlnky na vodě (menu Město)
   nastavKameru();
   velikost();
   try { sessionStorage.setItem(KLIC, JSON.stringify({ vz: VZ, kam: ULOZENO?.kam })); } catch { /* soukromé okno */ }
 }
 pouzij.slunce = 'puvodni';
+const VODA_U = [];                                                 // uniformy masky vody (sestav.py, terén)
+world.traverse((o) => { const u = o.material?.uniforms?.uVodaR; if (u && !VODA_U.includes(u)) VODA_U.push(u); });
 
 // stromy jsou pixelové obrázky (billboardy): natočit ke kameře, jen když se změnil směr pohledu
 const lastQ = new THREE.Quaternion(0, 0, 0, 0);
@@ -282,6 +319,8 @@ function zamer(cx, cy) {
   paprsek.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), aktivni);
   const hit = paprsek.intersectObjects(TERCE, false).find((h) => h.object.material?.colorWrite !== false);
   if (!hit) return;
+  if (actl === ridic) return;                                     // za volantem dvojklik nic nedělá
+  if (actl === chuze) return chuze.zacni(hit.point.x, -hit.point.z, chuze.yaw);   // pěšky: dvojklik = přejít tam
   const d = hit.point.clone().sub(actl.target);
   actl.target.add(d); aktivni.position.add(d);
 }
@@ -293,83 +332,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (t - posledniKlep < 320) { zamer(e.clientX, e.clientY); posledniKlep = 0; } else posledniKlep = t;
 });
 
-// ---------- rozhraní: měřič, nápověda, panel Vzhled ----------
-const CSS = document.createElement('style');
-CSS.textContent = `
-  .z-box{position:fixed;padding:6px 9px;font:12px/1.45 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(14,18,28,.62);border-radius:8px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  #z-info{left:8px;top:8px;pointer-events:none;white-space:pre}
-  #z-napoveda{left:8px;bottom:8px;pointer-events:none;max-width:calc(100vw - 32px)}
-  #z-tlacitko{right:8px;top:8px;border:0;padding:8px 14px;font-weight:600;cursor:pointer}
-  #z-panel{right:8px;top:48px;width:268px;max-width:calc(100vw - 16px);padding:10px 12px;display:none;max-height:calc(100vh - 110px);overflow:auto;-webkit-overflow-scrolling:touch}
-  #z-panel.otevreny{display:block}
-  #z-panel h4{margin:9px 0 5px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
-  #z-panel h4:first-child{margin-top:0}
-  .z-seg{display:flex;flex-wrap:wrap;gap:4px}
-  .z-seg button,.z-akce{flex:1 1 auto;min-height:32px;padding:4px 8px;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:rgba(255,255,255,.06);color:#fff;font:12px -apple-system,system-ui,sans-serif;cursor:pointer}
-  .z-seg button.vybrany{background:#e8b04a;border-color:#e8b04a;color:#1a1a1a;font-weight:600}
-  .z-akce{width:100%;margin-top:12px;font-weight:600}
-  .z-pozn{margin-top:4px;font-size:11px;opacity:.6}
-  @media (max-width:600px){ body.z-panel-otevreny #z-info{display:none} }`;
-document.head.appendChild(CSS);
-const el = (tag, id, cls, text) => { const e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; if (text) e.textContent = text; document.body.appendChild(e); return e; };
-const info = el('div', 'z-info', 'z-box');
-el('div', 'z-napoveda', 'z-box', DOTYK ? '1 prst: otáčení · 2 prsty: přiblížení a posun · dvě klepnutí: otáčet kolem místa'
-  : 'Tah: otáčení · pravé tlačítko: posun · kolečko: přiblížení · dvojklik: otáčet kolem místa · P pixel · R zpět');
-const tlacitko = el('button', 'z-tlacitko', 'z-box', 'Vzhled');
-const panel = el('div', 'z-panel', 'z-box');
-tlacitko.addEventListener('click', () => { panel.classList.toggle('otevreny'); document.body.classList.toggle('z-panel-otevreny', panel.classList.contains('otevreny')); });
-
-const OBDOBI = { spring: 'Jaro', summer: 'Léto', autumn: 'Podzim', winter: 'Zima' };
-const VYP = [[0, 'Vypnuto'], [1, 'Zapnuto']];
-const SKUPINY = [
-  ['Kamera', 'kamera', [['volna', 'Volná'], ['dron', 'Dron'], ['ulice', 'Z ulice']], 'Dron krouží sám. Z ulice: pohled zblízka a nízko.'],
-  ['Pixel', 'pix', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']]],
-  ['Obrysy', 'obrysy', [[0, 'Žádné'], [1, 'Jemné'], [2, 'Výrazné']]],
-  ['Stínování koutů', 'kouty', VYP],
-  ['Kreslené barvy', 'kreslene', VYP],
-  ['Maketa (tilt-shift)', 'maketa', [[0, 'Vypnuto'], [1, 'Slabá'], [2, 'Silná']]],
-  ['Film (objektiv a zrno)', 'film', [[0, 'Vypnuto'], [1, 'Jemný'], [2, 'Výrazný']]],
-  ['Barvy', 'barvy', Object.entries(BARVY).map(([k, b]) => [k, b.nazev])],
-  ['Denní doba', 'noc', [[0, 'Den'], [1, 'Noc']]],
-  ['Slunce', 'slunce', [['puvodni', 'Jako v mapě'], ['rano', 'Ráno'], ['poledne', 'Poledne'], ['odpoledne', 'Odpoledne'], ['vecer', 'Večer']]],
-  ['Počasí', 'pocasi', [['jasno', 'Jasno'], ['mraky', 'Mraky'], ['dest', 'Déšť'], ['snih', 'Sníh']]],
-  ['Mlha', 'mlha', [[0, 'Žádná'], [1, 'Opar'], [2, 'Mlha']]],
-  ['Roční období', 'sezona', Object.entries(OBDOBI), 'Období mění povrch a stromy, stránka se načte znovu.'],
-];
-const tlacitkaSkupin = {};
-for (const [nadpis, klic, volby, pozn] of SKUPINY) {
-  const h = document.createElement('h4'); h.textContent = nadpis; panel.appendChild(h);
-  const seg = document.createElement('div'); seg.className = 'z-seg'; panel.appendChild(seg);
-  tlacitkaSkupin[klic] = volby.map(([v, t]) => {
-    const b = document.createElement('button'); b.textContent = t; seg.appendChild(b);
-    b.addEventListener('click', () => {
-      if (klic === 'sezona') return prepniObdobi(v);
-      VZ[klic] = v; oznac(); pouzij();
-    });
-    return [v, b];
-  });
-  if (pozn) { const p = document.createElement('div'); p.className = 'z-pozn'; p.textContent = pozn; panel.appendChild(p); }
-}
-const ulozit = document.createElement('button'); ulozit.className = 'z-akce'; ulozit.textContent = 'Uložit obrázek'; panel.appendChild(ulozit);
-ulozit.addEventListener('click', () => {
-  kresli();                                                       // čerstvý snímek do plátna (preserveDrawingBuffer)
-  renderer.domElement.toBlob((blob) => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `hodonin-3d-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }, 'image/png');
-});
-function oznac() {
-  for (const [klic, tl] of Object.entries(tlacitkaSkupin)) for (const [v, b] of tl) b.classList.toggle('vybrany', (klic === 'sezona' ? SEASON : VZ[klic]) === v);
-}
-function prepniObdobi(s) {
-  if (s === SEASON) return;
-  const k = { p: cam.position.toArray(), t: controls.target.toArray(), z: cam.zoom };   // z ulice se vrací svrchní kamera
-  try { sessionStorage.setItem(KLIC, JSON.stringify({ vz: { ...VZ, kamera: VZ.kamera === 'ulice' ? 'volna' : VZ.kamera }, kam: k })); } catch { /* soukromé okno */ }
-  const q = new URLSearchParams(location.search); q.set('season', s);
-  location.replace(`${location.pathname}?${q}`);
-}
+// ---------- rozhraní: levé menu (menu.js, vloží sestav.py) ----------
+// @menu.js
 oznac(); pouzij();
 
 let snimku = 0, t0 = performance.now(), fps = 0, msMax = 0, last = performance.now();
@@ -377,6 +341,9 @@ const MERENI = [];                                              // pro zkoušku 
 addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { VZ.pix = VZ.pix >= 4 ? 1 : VZ.pix + 1; oznac(); pouzij(); }
   if (e.key === 'r' || e.key === 'R') { VZ.kamera = 'volna'; oznac(); pouzij(); controls.reset(); }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && VZ.kamera !== 'chuze' && VZ.kamera !== 'auto' && e.target.tagName !== 'SELECT' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault(); listuj(e.key === 'ArrowRight' ? 1 : -1);
+  }
 });
 
 // ---------- smyčka ----------
@@ -399,11 +366,28 @@ function kresli() {
   aktivni.updateMatrixWorld();
   U.uInvPV.value.copy(PV.multiplyMatrices(aktivni.projectionMatrix, aktivni.matrixWorldInverse)).invert();
   U.uTime.value = performance.now() / 1000;
-  renderer.setClearColor(VZ.noc ? CERNA : ulice ? NEBE : BGC, ALPHA ? 0 : 1);
+  CAS.value = U.uTime.value;                                      // okna v noci (render.html upravený v sestav.py)
+  // Den za minutu: 24 h za 60 s od 4:00; slunce se posouvá každý snímek, stínová mapa jednou za 0,5 s
+  if (VZ.hodina === 'plyne') {
+    if (kresli.plyne == null) kresli.plyne = CAS.value;
+    HODINA.value = (4 + (CAS.value - kresli.plyne) * 0.4) % 24;
+    if (CAS.value - (kresli.stin ?? 0) > 0.5) { kresli.stin = CAS.value; nastavSlunce(HODINA.value); } else smerSlunce(HODINA.value);
+  } else { kresli.plyne = null; HODINA.value = +VZ.hodina; }
+  // jak moc je noc (0 den – 1 noc): soumrak 15:35–17:10, rozednívání 6:20–7:55 (nabízené hodiny 18–5:30 = plná noc)
+  const h = HODINA.value, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const nocF = !VZ.noc ? 0 : h >= 12 ? ss(15.6, 17.2, h) : 1 - ss(6.3, 7.9, h);
+  U.uNoc.value = nocF;
+  ZIVOT?.krok({ zapnuto: !!VZ.zivot, nocni: nocF > 0.3, hodina: h, pocasi: VZ.pocasi });
+  menuKrok();
+  AUTA?.krok({ zapnuto: !!VZ.auta, nocni: nocF > 0.3, hodina: VZ.noc ? h : SLUNCE[VZ.slunce] ?? 14, pocasi: VZ.pocasi, cas: U.uTime.value });
+  STROMY?.krok({ rezim: VZ.stromy, cas: U.uTime.value, pocasi: VZ.pocasi, stred: actl.target,   // listí a sníh jen v zorném poli
+    polomer: ulice ? 60 : Math.min(250, (cam.top - cam.bottom) / cam.zoom * 0.7) });
+  renderer.setClearColor(ulice ? NEBE : BGC, ALPHA ? 0 : 1);     // tmu pozadí dělá dokončovací průchod podle nocF
   renderer.setRenderTarget(rt); renderer.clear(); renderer.render(world, aktivni);
   tri = renderer.info.render.triangles; calls = renderer.info.render.calls;
-  if (VZ.noc) {                                                   // druhý průchod jen se světly
+  if (nocF > 0.001) {                                             // druhý průchod jen se světly
     svetla(1);
+    renderer.setClearColor(CERNA, 1);
     renderer.setRenderTarget(rtL); renderer.clear(); renderer.render(world, aktivni);
     tri += renderer.info.render.triangles; calls += renderer.info.render.calls;
     svetla(0);
@@ -418,15 +402,15 @@ function snimek(now) {
     MERENI.push({ fps: Math.round(fps), msMax: Math.round(msMax) });
     if (MERENI.length > 120) MERENI.shift();
     const az = (THREE.MathUtils.radToDeg(Math.atan2(camDir.x, -camDir.z)) + 360) % 360;
-    info.textContent = `${fps.toFixed(0)} snímků/s · nejdelší snímek ${msMax.toFixed(0)} ms\n` +
+    menuVykon(`${fps.toFixed(0)} snímků/s · nejdelší snímek ${msMax.toFixed(0)} ms\n` +   // menu → Více → Výkon
       `${(tri / 1000).toFixed(0)} tis. trojúhelníků · ${calls} kreslení\n` +
-      `${VYR ? `diorama ${2 * RAD} × ${2 * RAD} m` : `výřez ${RAD} m`} · pohled ${az.toFixed(0)}° · načteno za ${(NACTENO / 1000).toFixed(1)} s`;
+      `${VYR ? `diorama ${2 * RAD} × ${2 * RAD} m` : `výřez ${RAD} m`} · pohled ${az.toFixed(0)}° · načteno za ${(NACTENO / 1000).toFixed(1)} s`);
     snimku = 0; t0 = now; msMax = 0;
   }
   requestAnimationFrame(snimek);
 }
 requestAnimationFrame(snimek);
-window.ZIVE = { MERENI, controls, pctl, cam, pcam, VZ, pouzij, oznac, zamer, get pix() { return VZ.pix; } };
+window.ZIVE = { ZIVOT, AUTA, STROMY, chuze, ridic, world, MERENI, controls, pctl, cam, pcam, VZ, pouzij, oznac, zamer, listuj, nastavHodinu, MS: MENU_ST, PREDVOLBY, pouzijPredvolbu, jePredvolba, get pix() { return VZ.pix; } };
 renderer.domElement.addEventListener('webglcontextlost', () => window.ZIVE_STAV?.('❌ Prohlížeč zahodil 3D kreslení (nejspíš došla paměť grafiky). Zkus v adrese menší povrch=2048 a stin=1024.', true));
 window.ZIVE_STAV?.('');
 window.READY = true;

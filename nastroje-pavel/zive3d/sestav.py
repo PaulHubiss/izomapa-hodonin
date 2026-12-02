@@ -37,6 +37,124 @@ HLAVA = """
 </script>"""
 
 
+# Rozvrh jednoho okna (hh = jeho stálé náhodné číslo 0–1). Asi 30 % oken je prázdných nebo zatažených. Ostatní:
+# večer se rozsvítí mezi 15:48 a 18:24, zhasnou mezi 21:18 a 1:00; asi 6 % „nočních sov“ svítí do 3–5:30; polovina
+# ráno vstává (5:12–6:30 rozsvítit, 6:36–7:48 zhasnout); pětina svítících občas zhasne a rozsvítí (přecházení po bytě,
+# po 25–70 s); část oken mezi 18:30 a 23:30 modravě problikává (televize). Barva od teple oranžové po bílou.
+OKNA_GLSL = """uniform float uHodina, uCas;
+bool vRozmezi(float h, float a, float b){ a = mod(a, 24.0); b = mod(b, 24.0); return a <= b ? (h >= a && h < b) : (h >= a || h < b); }
+vec3 okno(float hh){
+  float r2 = fract(hh * 91.7 + 0.13), r3 = fract(hh * 37.3 + 0.71), r4 = fract(hh * 17.9 + 0.37), h = uHodina;
+  if (hh < 0.30) return vec3(0.0);
+  bool sviti = vRozmezi(h, 15.8 + r2 * 2.6, 21.3 + r3 * 3.7);
+  if (r2 > 0.94) sviti = vRozmezi(h, 16.5 + r3, r4 < 0.5 ? 5.0 + r4 * 2.0 : 3.0 + r4 * 2.5);   // sovy (u televize do 5–6 h)
+  if (r3 < 0.5 && vRozmezi(h, 5.2 + r4 * 1.3, 6.6 + r2 * 1.2)) sviti = true;
+  if (sviti && r4 > 0.8) sviti = hash(vec2(floor(uCas / (25.0 + r3 * 45.0)), hh * 13.0)) > 0.35;
+  if (!sviti) return vec3(0.0);
+  bool sovaTV = r2 > 0.94 && r4 < 0.5 && vRozmezi(h, 22.0, 6.0);       // noční sova usnula u televize
+  if (sovaTV || (r2 > 0.62 && r2 < 0.80 && vRozmezi(h, 18.5, 23.5))) {
+    float f = hash(vec2(floor(uCas * (3.0 + r3 * 4.0)), hh * 7.0));
+    return vec3(0.55, 0.68, 1.0) * (0.36 + 0.32 * f);
+  }
+  return mix(vec3(1.0, 0.80, 0.46), vec3(1.0, 0.90, 0.70), r3) * (0.7 + 0.3 * r4);
+}
+// mihotání pouličního osvětlení: id = číslo lampy; jemné chvění 3–7 % a asi každá šedesátá lampa „vadná“ (občas zhasne)
+uniform sampler2D uLampy; uniform vec4 uLampyR;
+float mihot(vec2 id){
+  float a = hash(id + 0.37), t = uCas;
+  float f = 0.94 + 0.035 * sin(t * (6.0 + a * 5.0) + a * 40.0) + 0.025 * sin(t * (17.0 + a * 9.0) + a * 13.0);
+  if (a > 0.983 || uLampyR.w > 0.5) {                  // ?vadne=1: všechny lampy vadné (zkouška)
+    float k = hash(vec2(floor(t * 7.0), a * 91.0)), z = hash(vec2(floor(t * 0.4), a * 17.0));
+    if (z > 0.6) f *= k > 0.5 ? 1.0 : 0.12;
+  }
+  return f;
+}
+// chvění v místě w (svět three): podle nejbližší lampy z mapy LAMPY (1 m na texel); bez lampy do 25 m nic
+float mihotZde(vec3 w){
+  vec2 uv = (vec2(w.x, -w.z) - uLampyR.xy) / uLampyR.z;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
+  float k = floor(texture2D(uLampy, uv).r * 255.0 + 0.5);
+  return k < 0.5 ? 1.0 : mihot(vec2(k, 7.0));
+}"""
+
+# Mapa nejbližších lamp pro mihotání (JS, běží při načtení stránky): mřížka 1 m přes výřez (nebo čtverec s pásem sousedů),
+# v každém metru do 25 m od lampy číslo nejbližší lampy (1–254), jinak 0. Lampy z scene.props.lamp = [x, y, z, natočení].
+LAMPY_JS = """const LAMPY = (() => {   // zive3d: mapa nejbližších lamp (mihotání celého světelného kruhu s lampou)
+  const L = (scene.props && scene.props.lamp) || [], R = 25;
+  const x0 = VYR ? VYR.x0 : -HE, y0 = VYR ? VYR.y0 : -HE, N = Math.ceil(VYR ? VYR.x1 - VYR.x0 : 2 * HE);
+  const id = new Uint8Array(N * N), dist = new Float32Array(N * N).fill(1e9);
+  L.forEach(([lx, ly], k) => {
+    const cx = lx - x0, cy = ly - y0;
+    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(N - 1, Math.ceil(cy + R)); j++)
+      for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(N - 1, Math.ceil(cx + R)); i++) {
+        const d = (i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2;
+        if (d < R * R && d < dist[j * N + i]) { dist[j * N + i] = d; id[j * N + i] = 1 + (k % 254); }
+      }
+  });
+  const tex = new THREE.DataTexture(id, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;   // 1 B na texel, šířka nemusí být násobek 4
+  return { tex: { value: tex }, r: { value: new THREE.Vector4(x0, y0, N, PARAMS.vadne ? 1 : 0) } };
+})();"""
+
+
+ZABAL_KIT = """function zabalKit(make) {   // zive3d: číslo okna do aw.w skel z K.okna (render.html: blok vlastních modelů)
+  return (H, M) => {
+    const K = make(H, M), quad = K.quad, tri = K.tri, okna = K.okna;
+    let vOknech = false, id = 0;
+    const sklo = (B, aw) => vOknech && B === 'X' && Array.isArray(aw) && aw[1] === 1 && !aw[3];
+    K.okna = (F, A, B_, o = {}) => { vOknech = (o.sviti ?? 0.35) > 0; try { okna(F, A, B_, o); } finally { vOknech = false; } };
+    K.quad = (B, F, a, b, d, e, col, aw) => {
+      if (sklo(B, aw)) {                                   // sklo okna: nové číslo podle polohy (záklenek pak dostane totéž)
+        const s = Math.sin(F.x * 0.137 + F.y * 0.311 + (a[0] + b[0]) * 12.9898 + (a[1] + b[1]) * 78.233 + a[2] * 37.719) * 43758.5453;
+        id = 0.001 + (s - Math.floor(s)) * 0.998;
+        aw = [0.55, 1, aw[2] || 0, id];
+      }
+      return quad(B, F, a, b, d, e, col, aw);
+    };
+    K.tri = (B, F, a, b, d, col, aw) => tri(B, F, a, b, d, col, sklo(B, aw) ? [0.55, 1, aw[2] || 0, id] : aw);
+    return K;
+  };
+}"""
+
+
+# Vlnky na vodě (terén): maska voda.png z vyrez.py (R = voda, G = vzdálenost od břehu, ~0,5 u břehu → 1 uprostřed).
+# Hladina = povrch terénu (barva vody z prep.py); přes ni pixelové vlnky po 0,1 m: dvě zkřížené vlny, které se pomalu
+# převalují, světlé lesky na hřebenech, tmavší důlky, u samého břehu přerušovaný pulzující pruh (šplouchání).
+# V noci se v nich lámou odlesky lamp (průchod světel). V zimě je voda zamrzlá (prep.py ji kreslí jako led) → bez vln.
+VODA_GLSL = """uniform sampler2D uVoda; uniform vec4 uVodaR;
+float vodaZde(vec3 w, out float breh){
+  vec2 uv = (vec2(w.x, -w.z) - uVodaR.xy) / uVodaR.z;
+  breh = 0.0;
+  if (uVodaR.w < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+  vec3 m = texture2D(uVoda, uv).rgb; breh = m.g; return winter() ? 0.0 : m.r;
+}
+vec2 vodaPix(vec3 w){ return floor(vec2(w.x, -w.z) / 0.1) * 0.1; }
+float sum2(vec2 p){                                   // hodnotový šum 0–1
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// čeření od větru: hřebínky protažené napříč směrem větru (od JZ), dvě vrstvy šumu plují různě rychle → −1 až 1
+float vlny(vec2 p){
+  float t = uCas;
+  vec2 q = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8) * vec2(1.6, 0.45);
+  float n = sum2(q + vec2(t * 0.55, t * 0.10)) * 0.62 + sum2(q * 2.3 + vec2(-t * 0.35, t * 0.42)) * 0.38;
+  return (n - 0.5) * 3.4;
+}
+vec3 hladina(vec3 col, vec3 w){
+  float br, vm = vodaZde(w, br);
+  if (vm < 0.5) return col;
+  vec2 p = vodaPix(w);
+  float v = vlny(p) + (hash(floor(p * 2.0)) - 0.5) * 0.12;
+  if (v > 0.78) col = mix(col, vec3(0.86, 0.93, 1.0), 0.45);
+  else if (v > 0.52) col = mix(col, vec3(0.74, 0.84, 0.95), 0.16);
+  else if (v < -0.62) col *= 0.90;
+  // úzký pruh přímo u břehu (~0,5 m) jemně pulzuje, přerušovaně (dřív souběžné linky podle masky: ta se mezi
+  // blízkými plochami rozlévá i doprostřed řeky → bílé čáry přes vodu)
+  if (br < 0.56 && sin(uCas * 1.4 + (p.x + p.y) * 0.9) > 0.2) col = mix(col, vec3(0.90, 0.95, 1.0), 0.22);
+  return col;
+}"""
+
+
 def nahrad(text, co, cim):
     assert co and text.count(co) == 1, f"render.html: čekal jsem právě jeden výskyt {co[:60]!r}"
     return text.replace(co, cim)
@@ -44,7 +162,9 @@ def nahrad(text, co, cim):
 
 def main():
     t = (KOREN / "render.html").read_text(encoding="utf-8")
-    zive = (TU / "zive.js").read_text(encoding="utf-8")
+    zive = "\n".join((TU / f).read_text(encoding="utf-8") for f in ("zivot.js", "auta.js", "stromy.js", "chuze.js", "ridic.js", "zive.js"))   # život, auta, stromy, procházka a řízení před smyčkou
+    assert zive.count("// @menu.js") == 1, "zive.js: chybí značka // @menu.js"
+    zive = zive.replace("// @menu.js", (TU / "menu.js").read_text(encoding="utf-8"))   # levé menu uprostřed zive.js (potřebuje jeho proměnné)
     assert "</script" not in zive
     # stránka leží v build/zive3d/, ale cesty v render.html jsou od kořene projektu
     t = nahrad(t, "<head>", '<head><base href="/"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">')
@@ -77,6 +197,44 @@ def main():
                " : fetch(vse ? 'pamatky/seznam.json' : 'pamatky/schvalene.json').then((r) => (r.ok ? r.json() : [])))")
     t = nahrad(t, "d = await fetch(`pamatky/${s}.json?v=${V}`).then((r) => r.json());",
                "d = window.PAM_BALIK?.[s] ?? await fetch(`pamatky/${s}.json?v=${V}`).then((r) => r.json());")
+    # ---- živá okna v noci (napady/OKNA-V-NOCI.md): každé okno má v shaderu stěn své náhodné číslo hh (render.html);
+    # místo pevného „svítí / nesvítí“ z něj uděláme rozvrh domácnosti podle hodiny uHodina a času uCas (zive.js) ----
+    t = nahrad(t, "const CLIP = { value: new THREE.Vector3(0, 0, 0) };",
+               "const CLIP = { value: new THREE.Vector3(0, 0, 0) };\nconst HODINA = { value: 21 }, CAS = { value: 0 };   // zive3d: hodina a čas pro okna v noci")
+    t = nahrad(t, "uClip: CLIP, ...extra,", "uClip: CLIP, uHodina: HODINA, uCas: CAS, ...extra,")
+    t = nahrad(t, "const vec3 SNOW = vec3(0.92, 0.94, 0.98);`;", "const vec3 SNOW = vec3(0.92, 0.94, 0.98);\n" + OKNA_GLSL + "`;")
+    t = nahrad(t, "      if (w) {\n        if (hh > 0.52) e = vec3(1.0, 0.80, 0.46) * (0.75 + 0.25 * hh);\n"
+                  "        else if (hh > 0.44) e = vec3(0.62, 0.74, 1.0) * 0.55;     // televize / chladné světlo\n      }",
+               "      if (w) e = okno(hh);   // zive3d: rozvrh domácnosti podle hodin")
+    # okna modelů památek: stavebnice (pamatky/_kit.js, K.okna) při stavbě trvale rozsvítí ~35 % skel (aw.x = 0,55).
+    # Obal stavebnice (jen tady, _kit.js beze změny) dá sklu každého okna jeho číslo do aw.w; shader pevných tvarů pak
+    # svítí podle okno() jako ostatní okna. Dveře (K.dvere = K.okna se sviti: 0) se neoznačí.
+    t = nahrad(t, "PAM_KIT = (await import(`./pamatky/_kit.js?v=${V}`)).makeKit;",
+               "PAM_KIT = zabalKit((await import(`./pamatky/_kit.js?v=${V}`)).makeKit);")
+    t = nahrad(t, "const HODINA = { value: 21 }, CAS = { value: 0 };   // zive3d: hodina a čas pro okna v noci",
+               "const HODINA = { value: 21 }, CAS = { value: 0 };   // zive3d: hodina a čas pro okna v noci\n" + ZABAL_KIT)
+    t = nahrad(t, "if (uLights > 0.5) { gl_FragColor = vec4(vA.x > 0.5 ? vec3(1.0, 0.86, 0.6) * vA.x : vec3(0.0), 1.0); return; }",
+               "if (uLights > 0.5) { gl_FragColor = vec4(vA.w > 0.0005 ? okno(vA.w) * 0.85 : vA.x > 0.5 ? vec3(1.0, 0.86, 0.6) * vA.x * mihotZde(vW) : vec3(0.0), 1.0); return; }")
+    # světelný kruh lampy na zemi (lightmapa terénu) se chvěje celý s lampou: každý metr země ví, ke které lampě patří
+    # (mapa nejbližších lamp LAMPY, spočítaná při načtení). Dřív buňky 18 m → vadná lampa blikala useknutým čtvercem (Pavel).
+    t = nahrad(t, "float l = texture2D(uLmap, vUv).r;", "float l = texture2D(uLmap, vUv).r * mihotZde(vW);")
+    t = nahrad(t, "uHodina: HODINA, uCas: CAS,", "uHodina: HODINA, uCas: CAS, uLampy: LAMPY.tex, uLampyR: LAMPY.r,")
+    t = nahrad(t, "const HODINA = { value: 21 }, CAS = { value: 0 };   // zive3d: hodina a čas pro okna v noci",
+               "const HODINA = { value: 21 }, CAS = { value: 0 };   // zive3d: hodina a čas pro okna v noci\n" + LAMPY_JS)
+    # vlnky na vodě (VODA_GLSL): maska z balíčku výřezu, bez ní (celý čtverec) prázdná a vlnky vypnuté
+    t = nahrad(t, "  const lmap = await load(`${DIR}/lightmap.png`);",
+               "  const lmap = await load(`${DIR}/lightmap.png`);\n"
+               "  const VODA = VYR?.voda ? await load(`${DIR}/voda.png`) : Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { needsUpdate: true });   // zive3d\n"
+               "  VODA.magFilter = VODA.minFilter = THREE.LinearFilter;")
+    t = nahrad(t, "const m = mat(TERR_FRAG, { uTex: { value: tex }, uLmap: { value: lmap } });",
+               "const m = mat(TERR_FRAG, { uTex: { value: tex }, uLmap: { value: lmap }, uVoda: { value: VODA },"
+               " uVodaR: { value: new THREE.Vector4(VYR ? VYR.x0 : 0, VYR ? VYR.y0 : 0, VYR ? VYR.x1 - VYR.x0 : 1, VYR?.voda ? 1 : 0) } });")
+    t = nahrad(t, "    uniform sampler2D uTex, uLmap;\n", "    uniform sampler2D uTex, uLmap;\n" + VODA_GLSL + "\n")
+    t = nahrad(t, "      vec3 col = texture2D(uTex, vUv).rgb;\n      vec3 n = normalize(vN);",
+               "      vec3 col = hladina(texture2D(uTex, vUv).rgb, vW);   // zive3d: vlnky\n      vec3 n = normalize(vN);")
+    t = nahrad(t, "        l = floor(l * 5.0 + hash(floor(gl_FragCoord.xy)) * 0.9) / 5.0;",
+               "        { float br; if (vodaZde(vW, br) > 0.5) l *= 0.45 + 1.1 * max(vlny(vodaPix(vW)), 0.0); }   // zive3d: lampy se lámou na hladině\n"
+               "        l = floor(l * 5.0 + hash(floor(gl_FragCoord.xy)) * 0.9) / 5.0;")
     # konec: místo kreslení dlaždic živá smyčka
     rez = "const out = document.createElement('canvas');"
     i = t.find(rez)

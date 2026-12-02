@@ -48,6 +48,12 @@ rendereru, s okny a stíny). Oprav přesně to, co komentář žádá, a zbytek 
 
 ## Pravidla
 
+- **Každá stavba má vlastní, ručně napsaný model**, jako ty ve `vzory/`. **Nepiš jeden obecný generátor** (tabulka
+  parametrů + společný kód zkopírovaný do všech souborů): takové modely jsou holé kvádry a v mapě vypadají hůř než
+  dnešní obecné budovy (zjištěno 2026-12-02). Pomocné funkce v rámci jednoho modelu jsou v pořádku.
+- **Okna, dveře a vrata na viditelných fasádách jsou povinné** (`K.okna`, výplně otvorů jako ve vzorech): počet pater,
+  rytmus oken, vstupy, vrata a rampy podle ortofota a typu stavby. Holá zeď bez otvorů jen tam, kde je i ve skutečnosti
+  (štítová zeď u souseda, plášť skladu bez oken, doložený fotkou nebo typem stavby).
 - **Jen funkce ze `_kit.js`** (a `_drobne.js`). Nevymýšlej funkce, které tam nejsou; chybí-li ti něco, napiš si pomocnou
   funkci v modelu z `K.quad` / `K.tri` / `K.box`. Žádné jiné importy, žádné `fetch`, `window`, `document`, `eval`.
 - **Souřadnice:** `K.F` je hlavní rámec, střed opsaného obdélníku, `s` podél delší strany (−L/2…L/2), `t` napříč, `h` výška
@@ -92,6 +98,8 @@ rendereru, s okny a stíny). Oprav přesně to, co komentář žádá, a zbytek 
 5. Výška sedí na laser; střecha má tvar a barvu jako na fotkách a ortofotu.
 6. Fasáda od jihozápadu odpovídá fotkám (počet pater, rytmus oken, vstup).
 7. U opravy: splněno vše z `komentar.md`, nic jiného se nerozbilo.
+8. Model je napsaný pro tuhle stavbu (ne obecný generátor), viditelné fasády mají okna, dveře nebo vrata, a v `nahled.png`
+   nevypadá chudší než ty ve `vzory/`.
 
 ## Poznámky `<slug>.md` (formát pro schvalovací dashboard)
 

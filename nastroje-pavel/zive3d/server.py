@@ -15,7 +15,8 @@ PORT = 8793
 POVOLENE = [
     r"/build/(c-?\d+_-?\d+/)?scene\.json",
     r"/build/(c-?\d+_-?\d+/)?(ground_[a-z]+|lightmap)\.png",   # povrch terénu podle období a světla
-    r"/build/zive3d/vyrez/[a-z0-9-]+/(scene\.json|pamatky\.json|ground_[a-z]+\.png|lightmap\.png)",   # balíčky výřezu (vyrez.py)
+    r"/build/zive3d/vyrez/[a-z0-9-]+/(scene\.json|pamatky\.json|ground_[a-z]+\.png|lightmap\.png|voda\.png|zivot\.json)",   # balíčky výřezu (vyrez.py)
+    r"/site/favicon\.svg",                                             # logo v liště menu (menu.js)
     r"/node_modules/three/build/three\.module\.js",
     r"/node_modules/three/build/three\.core\.js",
     r"/node_modules/three/examples/jsm/[A-Za-z0-9_/]+\.js",

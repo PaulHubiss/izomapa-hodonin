@@ -1,12 +1,12 @@
 // Zkouška živé 3D stránky (běžící server.py): načte výřez u radnice v Chromiu s GPU, změří plynulost při otáčení
 // a uloží snímky ze čtyř stran do snimky/zive3d-*.png.
-//   node nastroje-pavel/zive3d/zkouska.mjs [pix=2] [r=300] [stin=8192] [season=summer]
+//   node nastroje-pavel/zive3d/zkouska.mjs [pix=1] [r=300] [stin=8192] [season=summer]
 import { chromium, webkit } from 'playwright';   // prohlizec=webkit = engine Safari
 import fs from 'node:fs';
 
 const A = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
 // jiný výřez: dir=build fx=-477 fy=-523 cy=0 (silo; cy = sever středu čtverce v mapě, pro výpis modelů)
-const q = new URLSearchParams({ dir: A.dir || 'build/c0_-1', fx: A.fx || '325', fy: A.fy || '675', r: A.r || '300', pix: A.pix || '2', season: A.season || 'summer', ...(A.stin ? { stin: A.stin } : {}), ...(A.povrch ? { povrch: A.povrch } : {}) });
+const q = new URLSearchParams({ dir: A.dir || 'build/c0_-1', fx: A.fx || '325', fy: A.fy || '675', r: A.r || '300', pix: A.pix || '1', season: A.season || 'summer', ...(A.stin ? { stin: A.stin } : {}), ...(A.povrch ? { povrch: A.povrch } : {}) });
 const browser = A.prohlizec === 'webkit' ? await webkit.launch()
   : await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 // telefon=1: napodobený iPhone (dotyk) → stránka si sama přepne menší povrch a stín

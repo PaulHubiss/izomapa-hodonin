@@ -1,0 +1,253 @@
+{
+ "skupina": "15. výběr (ChatGPT)",
+ "zdroj": "Pavel 2026-12-03: nejviditelnější budovy bez modelu (napady/CHATGPT-DAVKA-15.md); skupina = jedna stavba s více budovami",
+ "poznamky": {
+  "Budova (Marxova)": "Dvě budovy pod jedním ID jako jedna stavba. Laser má medián 6,1 m a p90 8,7 m: jedna část je vyšší. Rozliš části podle laseru a ortofota.",
+  "Budova 4 (Na Salajce)": "Laser má medián 5,7 m a p90 9,9 m: část budovy je výrazně vyšší. Rozliš části podle laseru a ortofota.",
+  "Stodola 7 (Nesyt)": "Laser má medián 5,1 m a p90 7,1 m: hřeben nebo část budovy je vyšší. Rozliš podle laseru a ortofota.",
+  "Budova 6 (Plucárna)": "Laser má medián 6,4 m a p90 9,3 m: část budovy je výrazně vyšší. Rozliš části podle laseru a ortofota.",
+  "Velkomoravská 3542": "Laser má medián 4,7 m a p90 7,5 m: část budovy je vyšší. Rozliš části podle laseru a ortofota.",
+  "Wilsonova 3921": "Laser má medián 7,3 m a p90 10,0 m: část budovy je výrazně vyšší. Rozliš části podle laseru a ortofota.",
+  "Budova 4 (třída Bří Čapků)": "Laser má medián 6,3 m a p90 9,8 m: část budovy je výrazně vyšší. Rozliš části podle laseru a ortofota.",
+  "Na Výhoně 3035": "Laser má medián 5,2 m a p90 10,1 m: část budovy je výrazně vyšší. Rozliš části podle laseru a ortofota.",
+  "I. Olbrachta 2980": "RÚIAN uvádí 6 podlaží, ale laser měří 10,6 m (stejně jako sousední třípodlažní domy I. Olbrachta 3024, Seifertova 3005 a 3022). Drž se laseru a napiš, kolik podlaží jsi nakonec udělal a proč."
+ },
+ "poznamky_davky": {
+  "a": "Budovy u ulic Anenská, Bratislavská, Brněnská. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "b": "Budovy u ulic Brněnská. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "c": "Budovy u ulic Dobrovolského, Dvořákova, Erbenova, Havlíčkova, Horní Valy. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "d": "Budovy u ulic Horní Valy, I. Olbrachta. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "e": "Budovy u ulic I. Olbrachta, Kateřinská, Lipová alej, Marxova. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "f": "Budovy u ulic Měšťanská, Na Pískách, Na Salajce. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "g": "Budovy u ulic Na Salajce, Nesyt, Nádražní řádek, P. Jilemnického. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "h": "Budovy u ulic Partyzánská, Patočkova, Plucárna. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "i": "Budovy u ulic Plucárna, Pánovská, Sacharovova, Seifertova. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "j": "Budovy u ulic Seifertova, Slovácká, Smetanova, Stavební, U Cihelny. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "k": "Budovy u ulic U Elektrárny, U Kyjovky, U Zoo. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "l": "Budovy u ulic Velkomoravská, Wilsonova. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč.",
+  "m": "Budovy u ulic nám. Osvobození, třída Bří Čapků, Čajkovského, Štěpnice, Švabinského. Většina nemá název a část ani adresu: nejdřív zjisti, co v budově sídlí (firma, provoz, obchod), a napiš to na začátek poznámek. Budovy jsou na mapě hodně vidět: drž tvar a výšku střechy podle `orto.jpg` a `laser.json` (sedlové, pultové, pilové a obloukové střechy, nástavby, rampy, vrata), drobnosti jen úsporně. Když laser výšce nesedí (novostavba, laser ze sousedů), napiš proč."
+ },
+ "davky": {
+  "a": {
+   "Hala 4 (Anenská)": [
+    "2f934a88"
+   ],
+   "Sklad 5 (Bratislavská)": [
+    "97c1c0b1"
+   ],
+   "Budova 8 (Bratislavská)": [
+    "c808905b"
+   ],
+   "Hala 4 (Bratislavská)": [
+    "6a95b691"
+   ],
+   "Brněnská 2599": [
+    "64e2e0e7"
+   ]
+  },
+  "b": {
+   "Brněnská 2597": [
+    "0006fbaf"
+   ],
+   "Hodonín 4540": [
+    "ccff4170"
+   ],
+   "Brněnská 4391": [
+    "5e07410e"
+   ],
+   "Brněnská 2586": [
+    "c00b63fd"
+   ],
+   "Budova 3 (Brněnská)": [
+    "f0a0f73c"
+   ]
+  },
+  "c": {
+   "Dolní Valy 1328": [
+    "a3e904d2"
+   ],
+   "Wilsonova 2483": [
+    "33fedbc6"
+   ],
+   "Erbenova 3475": [
+    "bd4888b3"
+   ],
+   "Hala (Havlíčkova)": [
+    "45ec2821"
+   ],
+   "Budova (Horní Valy)": [
+    "b96ff403"
+   ]
+  },
+  "d": {
+   "Horní Valy 2928": [
+    "f00d81ab"
+   ],
+   "I. Olbrachta 3557": [
+    "7b1d175a"
+   ],
+   "I. Olbrachta 3553": [
+    "ba65f444"
+   ],
+   "I. Olbrachta 3551": [
+    "9586f53b"
+   ],
+   "I. Olbrachta 3024": [
+    "eeebbc48"
+   ]
+  },
+  "e": {
+   "I. Olbrachta 2980": [
+    "57c94269"
+   ],
+   "Kateřinská 4459": [
+    "675f3d88"
+   ],
+   "Lipová alej 4456": [
+    "5dc75d04"
+   ],
+   "Budova (Marxova)": [
+    "bbf84249"
+   ],
+   "Marxova 2838": [
+    "7815fa5f"
+   ]
+  },
+  "f": {
+   "Budova 2 (Měšťanská)": [
+    "3c3b5ea6"
+   ],
+   "Budova 3 (Měšťanská)": [
+    "d769f806"
+   ],
+   "Sklad (Na Pískách)": [
+    "0951e317"
+   ],
+   "Na Pískách 3275": [
+    "4e8fb43f"
+   ],
+   "Budova 3 (Na Salajce)": [
+    "4e1fe5ab"
+   ]
+  },
+  "g": {
+   "Budova 4 (Na Salajce)": [
+    "ca367c9d"
+   ],
+   "Nesyt 3807": [
+    "9a5e9095"
+   ],
+   "Stodola 7 (Nesyt)": [
+    "e392b4db"
+   ],
+   "Palackého 2312": [
+    "e639111b"
+   ],
+   "P. Jilemnického 3479": [
+    "14464a5b"
+   ]
+  },
+  "h": {
+   "Brandlova 2759": [
+    "29c6d5e9"
+   ],
+   "Patočkova 2823": [
+    "8f74f301"
+   ],
+   "Patočkova 2832": [
+    "e07d9aa9"
+   ],
+   "Patočkova 2814": [
+    "c6b2122c"
+   ],
+   "Budova 5 (Plucárna)": [
+    "6534c842"
+   ]
+  },
+  "i": {
+   "Budova 6 (Plucárna)": [
+    "c434d80b"
+   ],
+   "Budova (Pánovská)": [
+    "52c3d0bf"
+   ],
+   "Sklad 2 (Pánovská)": [
+    "9b52123d"
+   ],
+   "Sacharovova 3575": [
+    "28e24d98"
+   ],
+   "Seifertova 3005": [
+    "79e6c070"
+   ]
+  },
+  "j": {
+   "Seifertova 3022": [
+    "b5f7e0c3"
+   ],
+   "Velkomoravská 2406": [
+    "137df3ac"
+   ],
+   "Smetanova 3081": [
+    "384b4d73"
+   ],
+   "Budova 2 (Stavební)": [
+    "ce769f9c"
+   ],
+   "Cihlářská čtvrť 3160": [
+    "4e6a1f3c"
+   ]
+  },
+  "k": {
+   "Hala 5 (U Elektrárny)": [
+    "f6fabc03"
+   ],
+   "U Elektrárny 4417": [
+    "849947e4"
+   ],
+   "Sklad 2 (U Kyjovky)": [
+    "a930da3a"
+   ],
+   "U Zoo 3529": [
+    "5c53943b"
+   ],
+   "Budova 2 (U Zoo)": [
+    "a2e1b727"
+   ]
+  },
+  "l": {
+   "Velkomoravská 2714": [
+    "8c69ac4c"
+   ],
+   "Velkomoravská 4335": [
+    "b9775634"
+   ],
+   "Hala 6 (Velkomoravská)": [
+    "dad8b280"
+   ],
+   "Velkomoravská 3542": [
+    "e451eac1"
+   ],
+   "Wilsonova 3921": [
+    "67c65b70"
+   ]
+  },
+  "m": {
+   "nám. Osvobození 3795": [
+    "00c0bc9b"
+   ],
+   "Budova 4 (třída Bří Čapků)": [
+    "d88e9cf1"
+   ],
+   "Budova 5 (třída Bří Čapků)": [
+    "a4e8f327"
+   ],
+   "Čajkovského 4282": [
+    "df3b07f4"
+   ],
+   "Na Výhoně 3035": [
+    "97de92fd"
+   ]
+  }
+ }
+}

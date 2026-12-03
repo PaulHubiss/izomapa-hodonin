@@ -35,6 +35,29 @@ const VARIANTY = {
   ulice: { kamera: 'ulice' },
   ulice_mlha_film: { kamera: 'ulice', mlha: 1, film: 1 },
   dron: { kamera: 'dron' },
+  // efekty z 2026-12-02 a Bez efektů (všechno zapnuté, ale bypass = jako výchozí)
+  zare_noc: { noc: 1, zare: 2 },
+  zare_den: { zare: 2 },
+  paprsky: { slunce: 'rano', mlha: 1, paprsky: 2 },
+  ostrost: { ostrost: 1 },
+  poloton_cb: { poloton: 1 },
+  poloton_barevny: { poloton: 2 },
+  paleta_urovne: { paleta: 'urovne' },
+  paleta_retro: { paleta: 'retro', pix: 3 },
+  paleta_plakat: { paleta: 'plakat' },
+  paleta_displej: { paleta: 'displej', pix: 2 },
+  // 2. várka: obloha, CRT, tónová křivka, dělené tónování, noční světla
+  nebe_cas_den: { pozadi: 'cas' },
+  nebe_cas_soumrak: { pozadi: 'cas', noc: 1, hodina: 16.5, slunce: 16.5 },
+  nebe_hvezdy: { pozadi: 'cas', noc: 1, hodina: 22 },
+  nebe_vlastni: { pozadi: 'vlastni', jemne: { nebeH: 280, nebeD: 330, nebeJas: 0.55 } },
+  crt_jemny: { crt: 1 },
+  crt_silny: { crt: 2, pix: 2 },
+  krivka: { jemne: { cerna: 0.06, tStred: 0.5, tSvetla: -0.4, tStiny: 0.3 } },
+  deleni: { jemne: { splitSila: 0.6, splitSt: 200, splitSv: 35 } },
+  svetla_tepla: { noc: 1, hodina: 21, jemne: { svJas: 2, svBarva: 1 } },
+  svetla_studena: { noc: 1, hodina: 21, jemne: { svJas: 1.5, svBarva: -1 } },
+  bypass: { barvy: 'sepie', film: 2, maketa: 2, mlha: 2, zare: 2, poloton: 1, paleta: 'retro', bypass: 1 },
 };
 const browser = A.prohlizec === 'webkit' ? await webkit.launch()
   : await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });

@@ -155,6 +155,39 @@ vec3 hladina(vec3 col, vec3 w){
 }"""
 
 
+# Detaily zblízka, blok 1 (Pavel 2026-12-02): povrch terénu má 0,21 m na pixel, z ulice je rozmazaný. Shader terénu
+# k němu přidá jemnou strukturu podle barvy povrchu (kostičky po 4–11 cm, pixel-art bez vyhlazení): tráva = stébla,
+# asfalt = zrno a kamínky, světlá dlažba a beton = kostky 40 cm na vazbu se spárami, hlína a písek = zrno, sníh = jiskry.
+# Ztrácí se sama podle velikosti pixelu (fwidth): kde pixel obrazovky pokryje víc než ~5 cm, struktura slábne, nad 13 cm
+# zmizí → zdálky nebliká (při největším přiblížení shora je pixel na šikmé zemi ~8 cm, proto ne přísněji). Voda ne (má vlnky). uDetail = přepínač Detaily zblízka (zive.js).
+DETAIL_GLSL = """uniform float uDetail;
+vec3 detailZeme(vec3 col, vec3 w){
+  vec2 p = vec2(w.x, -w.z);
+  float k = (1.0 - smoothstep(0.05, 0.13, max(fwidth(p.x), fwidth(p.y)))) * uDetail;
+  if (k < 0.01) return col;
+  float br; if (vodaZde(w, br) > 0.5) return col;
+  float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b)), sat = mx - mn;
+  float l = dot(col, vec3(0.299, 0.587, 0.114));
+  vec3 o = col;
+  if (winter() && l > 0.78 && sat < 0.1) {                                  // sníh: řídké jiskry
+    o = col + step(0.985, hash(floor(p / 0.04))) * 0.07;
+  } else if (col.g > col.r * 1.04 && col.g > col.b * 1.08 && sat > 0.05) {  // tráva: stébla 5 × 11 cm, řady posunuté
+    float sx = floor(p.x / 0.05);
+    float n = hash(vec2(sx, floor(p.y / 0.11 + hash(vec2(sx, 3.0)))));
+    o = col * (0.80 + 0.40 * n) * (0.9 + 0.2 * sum2(p * 0.9));
+  } else if (sat < 0.07 && l < 0.5) {                                       // asfalt: zrno a světlejší kamínky
+    o = col * (0.90 + 0.16 * hash(floor(p / 0.05))) + step(0.97, hash(floor(p / 0.04) + 17.0)) * 0.08;
+  } else if (sat < 0.1) {                                                    // dlažba a beton: kostky 40 cm na vazbu
+    float row = floor(p.y / 0.4), sx = p.x + mod(row, 2.0) * 0.2;
+    vec2 f = vec2(fract(sx / 0.4), fract(p.y / 0.4));
+    o = col * (0.94 + 0.1 * hash(vec2(floor(sx / 0.4), row))) * (1.0 - step(min(f.x, f.y), 0.07) * 0.22);
+  } else if (col.r > col.g && col.g > col.b) {                               // hlína, písek, pole
+    o = col * (0.86 + 0.24 * hash(floor(p / 0.07)));
+  }
+  return mix(col, o, k);
+}"""
+
+
 def nahrad(text, co, cim):
     assert co and text.count(co) == 1, f"render.html: čekal jsem právě jeden výskyt {co[:60]!r}"
     return text.replace(co, cim)
@@ -162,7 +195,7 @@ def nahrad(text, co, cim):
 
 def main():
     t = (KOREN / "render.html").read_text(encoding="utf-8")
-    zive = "\n".join((TU / f).read_text(encoding="utf-8") for f in ("zivot.js", "auta.js", "stromy.js", "chuze.js", "ridic.js", "zive.js"))   # život, auta, stromy, procházka a řízení před smyčkou
+    zive = "\n".join((TU / f).read_text(encoding="utf-8") for f in ("zivot.js", "auta.js", "znacky.js", "stromy.js", "srazky.js", "chuze.js", "ridic.js", "zive.js"))   # život, auta, stromy, procházka a řízení před smyčkou
     assert zive.count("// @menu.js") == 1, "zive.js: chybí značka // @menu.js"
     zive = zive.replace("// @menu.js", (TU / "menu.js").read_text(encoding="utf-8"))   # levé menu uprostřed zive.js (potřebuje jeho proměnné)
     assert "</script" not in zive
@@ -228,10 +261,13 @@ def main():
                "  VODA.magFilter = VODA.minFilter = THREE.LinearFilter;")
     t = nahrad(t, "const m = mat(TERR_FRAG, { uTex: { value: tex }, uLmap: { value: lmap } });",
                "const m = mat(TERR_FRAG, { uTex: { value: tex }, uLmap: { value: lmap }, uVoda: { value: VODA },"
-               " uVodaR: { value: new THREE.Vector4(VYR ? VYR.x0 : 0, VYR ? VYR.y0 : 0, VYR ? VYR.x1 - VYR.x0 : 1, VYR?.voda ? 1 : 0) } });")
-    t = nahrad(t, "    uniform sampler2D uTex, uLmap;\n", "    uniform sampler2D uTex, uLmap;\n" + VODA_GLSL + "\n")
+               " uVodaR: { value: new THREE.Vector4(VYR ? VYR.x0 : 0, VYR ? VYR.y0 : 0, VYR ? VYR.x1 - VYR.x0 : 1, VYR?.voda ? 1 : 0) }, uDetail: DETAIL });")
+    t = nahrad(t, "    uniform sampler2D uTex, uLmap;\n", "    uniform sampler2D uTex, uLmap;\n" + VODA_GLSL + "\n" + DETAIL_GLSL + "\n")
     t = nahrad(t, "      vec3 col = texture2D(uTex, vUv).rgb;\n      vec3 n = normalize(vN);",
-               "      vec3 col = hladina(texture2D(uTex, vUv).rgb, vW);   // zive3d: vlnky\n      vec3 n = normalize(vN);")
+               "      vec3 col = detailZeme(hladina(texture2D(uTex, vUv).rgb, vW), vW);   // zive3d: vlnky a detaily zblízka\n      vec3 n = normalize(vN);")
+    t = nahrad(t, "const HODINA = { value: 21 }, CAS = { value: 0 };   // zive3d: hodina a čas pro okna v noci\n",
+               "const HODINA = { value: 21 }, CAS = { value: 0 };   // zive3d: hodina a čas pro okna v noci\n"
+               "const DETAIL = { value: 1 };   // zive3d: detaily zblízka na terénu (přepínač v menu)\n")
     t = nahrad(t, "        l = floor(l * 5.0 + hash(floor(gl_FragCoord.xy)) * 0.9) / 5.0;",
                "        { float br; if (vodaZde(vW, br) > 0.5) l *= 0.45 + 1.1 * max(vlny(vodaPix(vW)), 0.0); }   // zive3d: lampy se lámou na hladině\n"
                "        l = floor(l * 5.0 + hash(floor(gl_FragCoord.xy)) * 0.9) / 5.0;")

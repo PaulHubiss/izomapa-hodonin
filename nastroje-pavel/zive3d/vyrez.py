@@ -93,6 +93,126 @@ def zivot_vyrezu(s, src, x0, x1, y0, y1):
                     silnice.append({"w": s_vyskou(k, 4), **{a: r[a] for a in ("c", "o", "v", "t", "l", "x") if a in r}})
         out["silnice"] = silnice
 
+        # obrubníky (znacky.js, detaily zblízka blok 3, Pavel 2026-12-02): ve 2D je obrubník pás šířky 0,35 m kolem každé
+        # silnice široké aspoň 3,5 m (prep.py: line(..., C['curb'], w + 0.7) pod silnicí). Tady osa toho pásu = hranice
+        # sjednocení silnic rozšířených o w/2 + 0,175 m → na křižovatkách a vjezdech se obrubníky samy přeruší. Šířky jako
+        # prep.py rwidth (RW; jednosměrný pás velké silnice 60 %, sjezd nejvýš 5 m). Na mostech ne (mostovka má vlastní boky).
+        RW = {"motorway": 18, "trunk": 12, "primary": 10, "secondary": 9, "tertiary": 8, "residential": 6, "unclassified": 6,
+              "living_street": 5, "service": 3.6, "pedestrian": 4, "track": 3}
+        VELKE = {"motorway", "trunk", "primary", "secondary", "tertiary"}
+
+        def sirka(r):
+            w = RW.get(r.get("c"), 3)
+            if r.get("c") in VELKE:
+                if r.get("x"):
+                    return min(w, 5.0)
+                if r.get("o"):
+                    return round(w * 0.6, 1)
+            return w
+
+        pasy, vozovka = [], []
+        for r in json.loads(ov.read_text(encoding="utf-8")).get("roads", []):
+            w = sirka(r)
+            if w < 3.5 or len(r.get("w", [])) < 2:
+                continue
+            ln = LineString([(p[0] - ox, p[1] - oy) for p in r["w"]])
+            pasy.append(ln.buffer(w / 2 + 0.175))
+            vozovka.append(ln.buffer(w / 2))
+        if pasy:
+            hrana = shapely.union_all(pasy).boundary.intersection(box(x0 + 2, y0 + 2, x1 - 2, y1 - 2))
+            if mosty:
+                hrana = hrana.difference(shapely.union_all([pas.buffer(1.5) for pas, _, _ in mosty]))
+            kusy_h = [hrana] if hrana.geom_type == "LineString" else [k for k in getattr(hrana, "geoms", []) if k.geom_type == "LineString"]
+            if len(kusy_h) > 1:                                   # navazující kousky spojit (méně spojů v obrubníku)
+                m = shapely.line_merge(shapely.MultiLineString(kusy_h))
+                kusy_h = [m] if m.geom_type == "LineString" else list(m.geoms)
+            # natočit tak, aby silnice byla vlevo (znacky.js posune kámen o kousek do silnice přes zuby 2D okraje)
+            voz = shapely.union_all(vozovka)
+            shapely.prepare(voz)
+
+            def vlevo_silnice(k):
+                hlasy = 0
+                for f in (0.2, 0.5, 0.8):
+                    d = k.length * f
+                    a, b = k.interpolate(max(0, d - 0.5)), k.interpolate(min(k.length, d + 0.5))
+                    dx, dy = b.x - a.x, b.y - a.y
+                    l = math.hypot(dx, dy) or 1
+                    s = k.interpolate(d)
+                    hlasy += 1 if voz.contains(Point(s.x - dy / l * 0.6, s.y + dx / l * 0.6)) else -1
+                return hlasy > 0
+
+            kusy_h = [k if vlevo_silnice(k) else LineString(list(k.coords)[::-1]) for k in kusy_h if k.length > 1]
+            out["obrubniky"] = [s_vyskou(k, 3) for k in kusy_h]
+
+        # přechody a dopravní značky (znacky.js, detaily zblízka blok 4): stejná pravidla jako prep.py ve 2D.
+        # Přechody: Overture infrastructure class crossing (data_<čtverec>/infrastructure.parquet), natočené podle
+        # nejbližší silnice do 6 m → [x, y, z, úhel silnice, šířka]; pruhy 3 m × 0,5 m po 1 m jako ve 2D.
+        # Značky: P4 Dej přednost na vedlejší silnici 3,5 m před uzlem, kde se potká aspoň 3 silnic a některá je
+        # důležitější (2D tam kreslí stop čáru), vpravo u kraje; IP6 Přechod u každého přechodu z obou stran.
+        # → [x, y, z, natočení (kam značka hledí, rad), druh]
+        RANK = {"service": 0, "living_street": 1, "residential": 2, "unclassified": 2, "tertiary": 3, "secondary": 4,
+                "primary": 5, "trunk": 6, "motorway": 7}
+        jizdni = []
+        for r in json.loads(ov.read_text(encoding="utf-8")).get("roads", []):
+            if r.get("c") in RANK and len(r.get("w", [])) >= 2:
+                jizdni.append((LineString([(p[0] - ox, p[1] - oy) for p in r["w"]]), sirka(r), r["c"]))
+        znacky, prechody = [], []
+        vnitrek = box(x0 + 2, y0 + 2, x1 - 2, y1 - 2)
+        uzly = {}
+        for ln, w, c in jizdni:
+            for pt in (ln.coords[0], ln.coords[-1]):
+                uzly.setdefault((round(pt[0]), round(pt[1])), []).append(RANK[c])
+        for ln, w, c in jizdni:
+            if ln.length < 10 or RANK[c] == 0:
+                continue
+            for konec in (0, 1):
+                pt = ln.coords[-1] if konec else ln.coords[0]
+                rk = uzly.get((round(pt[0]), round(pt[1])), [])
+                if len(rk) < 3 or max(rk) <= RANK[c]:
+                    continue
+                d = ln.length - 3.5 if konec else 3.5
+                q = ln.interpolate(d); a_ = ln.interpolate(max(0, d - 1)); b_ = ln.interpolate(min(ln.length, d + 1))
+                tx, ty = b_.x - a_.x, b_.y - a_.y; tl = math.hypot(tx, ty) or 1; tx, ty = tx / tl, ty / tl
+                if not konec:
+                    tx, ty = -tx, -ty                              # směr jízdy ke křižovatce
+                rx, ry = ty, -tx                                   # pravá strana
+                x, y = q.x + rx * (w / 2 + 0.7), q.y + ry * (w / 2 + 0.7)
+                if vnitrek.contains(Point(x, y)):
+                    znacky.append([round(x, 2), round(y, 2), round(vyska(x, y), 2), round(math.atan2(-ty, -tx), 3), "p4"])
+        data = KOREN / f"data_{src.name}" / "infrastructure.parquet"
+        if data.exists() and jizdni:
+            import pyarrow.parquet as pq
+            sys.path.insert(0, str(KOREN))
+            import geo
+            strom = shapely.STRtree([ln for ln, _, _ in jizdni])
+            cx, cy = s.get("center") or [0, 0]
+            for cl, g in zip(*[pq.read_table(data, columns=["class", "geometry"]).column(k).to_pylist() for k in ("class", "geometry")]):
+                if cl != "crossing":
+                    continue
+                pt = shapely.from_wkb(g)
+                if pt.geom_type != "Point":
+                    continue
+                mx, my = geo.to_local(pt.x, pt.y)
+                p = Point(mx - cx, my - cy)
+                if not vnitrek.contains(p):
+                    continue
+                i = strom.nearest(p)
+                ln, w, _c = jizdni[i]
+                if ln.distance(p) > 6:
+                    continue
+                d = ln.project(p)
+                q = ln.interpolate(d); a_ = ln.interpolate(max(0, d - 1)); b_ = ln.interpolate(min(ln.length, d + 1))
+                ang = math.atan2(b_.y - a_.y, b_.x - a_.x)
+                prechody.append([round(q.x, 2), round(q.y, 2), round(vyska(q.x, q.y), 2), round(ang, 3), w])
+                ux, uy = math.cos(ang), math.sin(ang)
+                for sm in (1, -1):                                 # značka vpravo pro každý směr, 1 m před přechodem
+                    vx, vy = uy * sm, -ux * sm
+                    x, y = q.x + vx * (w / 2 + 0.7) - ux * sm * 1.0, q.y + vy * (w / 2 + 0.7) - uy * sm * 1.0
+                    if vnitrek.contains(Point(x, y)):
+                        znacky.append([round(x, 2), round(y, 2), round(vyska(x, y), 2), round(math.atan2(-uy * sm, -ux * sm), 3), "ip6"])
+        out["znacky"] = znacky
+        out["prechody"] = prechody
+
     info = src / "info_src.json"
     if info.exists():
         voda = json.loads(info.read_text(encoding="utf-8")).get("water", {})

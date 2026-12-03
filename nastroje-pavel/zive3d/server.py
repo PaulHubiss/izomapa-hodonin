@@ -5,6 +5,7 @@
   .venv/bin/python nastroje-pavel/zive3d/server.py --lan      i pro iPhone ve stejné Wi-Fi (adresu vypíše)
 """
 import http.server
+import json
 import pathlib
 import re
 import socket
@@ -27,6 +28,26 @@ POVOLENE = [
 # památek (./pamatky/…) by hledal v build/zive3d/pamatky/ → 404 a kreslil obecné budovy (2026-12-01).
 STRANKA = "/zive3d.html"
 VYCHOZI = STRANKA + "?dir=build/zive3d/vyrez/namesti"   # balíček u radnice (vyrez.py namesti 325 675); celý čtverec: ?dir=build/c0_-1&fx=325&fy=675
+# vlastní předvolby vzhledu (Pavel 2026-12-02: do souboru v projektu, v gitu → na M5 i M2)
+PREDVOLBY = KOREN / "volby" / "predvolby3d.json"
+
+
+def over_predvolby(seznam):
+    """Jen seznam předvoleb: název (text do 40 znaků), hodnoty čísla nebo krátké texty, jemne = čísla. Vrátí chybu, nebo None."""
+    if not isinstance(seznam, list) or len(seznam) > 200:
+        return "čekám seznam předvoleb (nejvýš 200)"
+    for p in seznam:
+        if not isinstance(p, dict) or not isinstance(p.get("nazev"), str) or not 0 < len(p["nazev"]) <= 40:
+            return "každá předvolba potřebuje název do 40 znaků"
+        for k, v in p.items():
+            if not re.fullmatch(r"[a-zA-Z]{1,20}", k):
+                return f"neplatný klíč {k!r}"
+            if k == "jemne":
+                if not isinstance(v, dict) or not all(re.fullmatch(r"[a-zA-Z]{1,20}", a) and isinstance(b, (int, float)) for a, b in v.items()):
+                    return "jemne musí být čísla"
+            elif not (isinstance(v, (int, float)) or (isinstance(v, str) and len(v) <= 40)):
+                return f"neplatná hodnota u {k!r}"
+    return None
 
 
 class Obsluha(http.server.SimpleHTTPRequestHandler):
@@ -44,6 +65,9 @@ class Obsluha(http.server.SimpleHTTPRequestHandler):
             self.send_header("Location", VYCHOZI)
             self.end_headers()
             return
+        if cesta == "/predvolby3d":
+            data = PREDVOLBY.read_bytes() if PREDVOLBY.exists() else b"[]"
+            return self.odpoved(200, data, "application/json")
         if cesta == STRANKA:
             self.path = "/build/zive3d/index.html"
             return super().do_GET()
@@ -54,6 +78,36 @@ class Obsluha(http.server.SimpleHTTPRequestHandler):
             self.send_error(404)
             return
         super().do_GET()
+
+    def do_POST(self):
+        """Vlastní předvolby vzhledu z menu (menu.js, Uložit jako… / Přepsat / Smazat) → volby/predvolby3d.json.
+        Zapisovat smí jen tenhle Mac (s --lan by jinak mohl kdokoli ve Wi-Fi)."""
+        if self.path.split("?")[0] != "/predvolby3d":
+            return self.send_error(404)
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            return self.odpoved(403, "Ukládat jde jen na Macu, kde běží server.".encode(), "text/plain; charset=utf-8")
+        delka = int(self.headers.get("Content-Length") or 0)
+        if not 0 < delka <= 200_000:
+            return self.odpoved(413, "Příliš velké.".encode(), "text/plain; charset=utf-8")
+        try:
+            seznam = json.loads(self.rfile.read(delka))
+            chyba = over_predvolby(seznam)
+        except ValueError as e:
+            chyba = f"neplatný JSON ({e})"
+        if chyba:
+            return self.odpoved(400, chyba.encode(), "text/plain; charset=utf-8")
+        PREDVOLBY.parent.mkdir(parents=True, exist_ok=True)
+        docasny = PREDVOLBY.with_suffix(".tmp")
+        docasny.write_text(json.dumps(seznam, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        docasny.replace(PREDVOLBY)
+        self.odpoved(200, b'{"ok":true}', "application/json")
+
+    def odpoved(self, kod, data, typ):
+        self.send_response(kod)
+        self.send_header("Content-Type", typ)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def povrch(self, slozka, jmeno, n):
         """Zmenšenina povrchu terénu pro slabší zařízení (původní 8000 × 8000 px), uložená do build/zive3d/povrch/."""

@@ -1,5 +1,5 @@
 // Zabalí všechny dávky výběru najednou (2026-11-27): jedna dávka = jeden balík davka-RRRR-MM-DD-<písmeno>.
-//   node nastroje-pavel/chatgpt-modely/zabal_vyber.mjs nastroje-pavel/chatgpt-modely/vybery/11.json [--datum=2026-11-27] [--jen=a,b] [--jeden]
+//   node nastroje-pavel/chatgpt-modely/zabal_vyber.mjs nastroje-pavel/chatgpt-modely/vybery/11.json [--datum=2026-11-27] [--jen=a,b] [--jeden [--nazev=pristav]]
 // --jeden = všechny dávky do jednoho balíku davka-RRRR-MM-DD-vse (zadání: po skupinách, průběžný zip po každé)
 // Stavby najde podle názvu a skupiny v pamatky/<slug>.json (zapsal je vyber.py --zapis). Na konci ukáže složku ve Finderu.
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
@@ -20,7 +20,11 @@ if ('jeden' in opt) {                                   // všechno do jednoho b
     const ss = Object.keys(stavby).map((n) => slugy[n] || (console.log(`❌ ${dv}: „${n}“ nemá pamatky/<slug>.json`), chyba = true, null)).filter(Boolean);
     s.push(...ss); skupiny.push(`${dv}) ${ss.join(', ')}`);
   }
-  const nazev = `davka-${datum}-vse`;
+  // --nazev=pristav → davka-RRRR-MM-DD-pristav-vse (druhý balík téhož dne, 2026-12-03 přepsal ranní)
+  const nazev = `davka-${datum}${opt.nazev ? '-' + opt.nazev : ''}-vse`;
+  if (fs.existsSync(path.join(ROOT, 'predani/chatgpt', nazev, 'od-chatgpt')) && !('prepsat' in opt)) {
+    console.log(`❌ ${nazev} už má odpověď od ChatGPT (od-chatgpt/), zvol jiný --nazev=…, nebo --prepsat`); process.exit(1);
+  }
   const r = spawnSync(process.execPath, [path.join(ROOT, 'nastroje-pavel/chatgpt-modely/zabal.mjs'), ...s, `--nazev=${nazev}`, '--bez-finderu'], { cwd: ROOT, encoding: 'utf8' });
   console.log(`${r.status === 0 ? '✅' : '❌'} ${s.length} staveb v jednom balíku ${nazev}`);
   if (r.status !== 0) { console.log((r.stdout + r.stderr).trim().split('\n').slice(-8).join('\n')); process.exit(1); }
@@ -28,7 +32,10 @@ if ('jeden' in opt) {                                   // všechno do jednoho b
   const zf = path.join(ROOT, 'predani/chatgpt', `${nazev}-zadani.txt`);
   fs.appendFileSync(zf, `\n\nJe to ${s.length} staveb, proto postupuj po skupinách v tomto pořadí:\n${skupiny.join('\n')}\n` +
     `Po každé dokončené skupině mi dej průběžný zip ${nazev}-od-chatgpt.zip se VŠEMI dosud hotovými stavbami (ať se při přerušení nic neztratí) ` +
-    `a pokračuj další skupinou bez čekání na mě. U každé stavby dodrž celý postup ze ZADANI.md včetně oprav, i u posledních skupin.\n`);
+    `a pokračuj další skupinou bez čekání na mě. U každé stavby dodrž celý postup ze ZADANI.md včetně oprav, i u posledních skupin.\n` +
+    // 14. výběr 2026-12-02: první pokus vrátil jeden společný generátor holých kvádrů
+    `Důležité: každou stavbu modeluj zvlášť a ručně jako modely ve vzory/, s okny, dveřmi a vraty podle ortofota. ` +
+    `Žádný společný generátor ani sdílená funkce pro víc staveb.\n`);
   spawnSync('open', ['-R', path.join(ROOT, 'predani/chatgpt', `${nazev}.zip`)]);
   process.exit(chyba ? 1 : 0);
 }

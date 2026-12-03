@@ -112,6 +112,53 @@ MENU_CSS.textContent = `
   .m3 .akce button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border-radius:var(--nb-r2);background:var(--nb-plocha);border:1px solid var(--nb-hrana);font-size:13.5px;font-weight:600}
   .m3 .akce button:hover{background:var(--nb-plocha-2)}
   .m3 .akce kbd{min-width:0;height:18px;font-size:10.5px;border-bottom-width:2px;padding:0 4px}
+  .m3 details.podr{margin-top:8px;border-top:1px solid var(--nb-hrana);padding-top:6px}
+  .m3 details.podr>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);min-height:24px}
+  .m3 details.podr>summary::-webkit-details-marker{display:none}
+  .m3 details.podr>summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin:0 3px 0 2px}
+  .m3 details.podr[open]>summary::before{transform:rotate(45deg)}
+  .m3 details.podr>summary:hover{color:#fff}
+  .m3 details.podr>summary i{font-style:normal;font-size:11px;font-weight:700;color:var(--nb-na-zlate);background:var(--nb-zlata);border-radius:4px;padding:0 5px}
+  .m3 details.podr>summary .vrat{margin-left:auto;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+  .m3 details.podr>summary .vrat:hover{color:#fff}
+  .m3 .podsek{margin:8px 0 2px;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .m3 .jem{display:grid;grid-template-columns:92px 1fr 38px;align-items:center;gap:8px;font-size:13px;min-height:24px}
+  .m3 .jem>span{color:var(--muted)}
+  .m3 .jem.upr>span{color:#fff}
+  .m3 .jem>b{font-weight:400;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .m3 .jem.upr>b{color:var(--nb-zlata);font-weight:700}
+  .m3 .jem input{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;margin:0;cursor:pointer;background:var(--nb-plocha-2)}
+  .m3 .jem input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .m3 .jem input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .m3 .jem .kraje{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-4px}
+  .m3 .podr .popis{margin:6px 0 0}
+  .m3 .pvakce{display:flex;gap:6px;margin-top:6px}
+  .m3 .pvakce button{flex:1;min-height:30px;border-radius:var(--nb-r2);background:var(--nb-plocha);border:1px solid var(--nb-hrana);font-size:13px}
+  .m3 .pvakce button:hover:not(:disabled){background:var(--nb-plocha-2)}
+  .m3 .pvakce button:disabled{opacity:.45;cursor:default}
+  .m3 .pvakce button.hlavni{background:var(--nb-zlata);color:var(--nb-na-zlate);border-color:var(--nb-zlata);font-weight:700}
+  .m3 .pvakce button.pozor{color:#ffb3a8}
+  .m3 .pvform{display:grid;gap:6px;margin-top:6px;padding:8px;border-radius:var(--nb-r2);background:var(--nb-plocha)}
+  .m3 .pvform input[type=text]{font:inherit;font-size:14px;color:#fff;background:rgba(0,0,0,.25);border:1px solid var(--nb-hrana);border-radius:5px;padding:6px 8px;outline:none;-webkit-user-select:text;user-select:text}
+  .m3 .pvform input[type=text]:focus{border-color:var(--nb-akcent)}
+  .m3 .pvform p{margin:0;font-size:13px}
+  .m3 .pvzprava{margin:6px 0 0;font-size:12.5px;color:#7fe0a0}
+  .m3 .pvzprava.chyba{color:#ffb3a8}
+  .m3 .bypass{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--nb-r2);background:var(--nb-plocha);border:1px solid var(--nb-hrana);text-align:left;font-size:14px;font-weight:600}
+  .m3 .bypass:hover{background:var(--nb-plocha-2)}
+  .m3 .bypass svg{width:20px;height:20px;color:var(--nb-akcent)}
+  .m3 .bypass>span{flex:1;min-width:0}
+  .m3 .bypass small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+  .m3 .bypass i{width:34px;height:20px;border-radius:10px;background:var(--nb-plocha-2);position:relative;flex:none;transition:background .15s}
+  .m3 .bypass i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+  .m3 .bypass i.on{background:var(--nb-akcent)}
+  .m3 .bypass i.on::after{left:16px}
+  .m3 .bypass kbd{min-width:20px;height:20px;font-size:11px;border-bottom-width:2px;padding:0 4px}
+  .m3 .bypass.vyp{border-color:var(--nb-zlata);background:rgba(242,198,109,.14)}
+  .m3 .bypass.vyp svg{color:var(--nb-zlata)}
+  .m3-stitek{position:fixed;z-index:6;top:var(--nb-okraj);left:50%;transform:translateX(-50%);padding:7px 14px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .m3-stitek svg{color:var(--nb-zlata)}
+  .m3-stitek kbd{min-width:20px;height:20px;font-size:11px;border-bottom-width:2px;padding:0 4px}
   .m3-ovl{position:fixed;z-index:6;right:var(--nb-okraj);bottom:var(--nb-okraj);display:grid;padding:4px;gap:2px}
   .m3-ovl button{width:38px;height:38px;display:grid;place-items:center;border-radius:var(--nb-r2)}
   .m3-ovl button:hover{background:var(--nb-plocha)}
@@ -157,6 +204,7 @@ const IK = {
   vykon: IKI(IKP('M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2')),
   zpet: IKI(IKP('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5')),
   konec: IKI(IKP('m16 17 5-5-5-5', 'M21 12H9', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4')),
+  vrstvy: IKI(IKP('M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z', 'M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12', 'M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17')),
   foto: IKI(IKP('M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z') + '<circle cx="12" cy="13" r="3"/>'),
 };
 
@@ -186,11 +234,28 @@ const sw = (klic, text, ik, pozn) => `<label class="sw" data-sw="${klic}">${ik ?
 const sek = (nadpis, obsah, em = '') => `<div><p class="label">${nadpis}${em ? `<em>${em}</em>` : ''}</p>${obsah}</div>`;
 const radek = (popisek, obsah) => `<div class="radek"><span>${popisek}</span>${obsah}</div>`;
 const VYP = [[0, 'Ne'], [1, 'Ano']];
+// ---- Podrobně: posuvníky jemného nastavení (JEMNE v zive.js); dvojklik na posuvník = zpět na hodnotu čipu ----
+const jemneText = (k, v = J(k)) => {
+  const d = JEMNE[k];
+  if (d.u != null) return `${d.u === 'px' || d.u === '×' ? (+v.toFixed(2)).toString().replace('.', ',') : Math.round(v)}${d.u ? (d.u === '°' ? '°' : ` ${d.u}`) : ''}`;
+  const n = Math.round(v * (d.n ?? 100));
+  return d.min < 0 && n > 0 ? `+${n}` : String(n).replace('-', '−');
+};
+const posuvnik = (k) => {
+  const d = JEMNE[k], upr = k in (VZ.jemne || {});
+  return `<div class="jem${upr ? ' upr' : ''}" title="Dvojklik: zpět na výchozí"><span>${d.t}</span><input type="range" data-j="${k}" min="${d.min}" max="${d.max}" step="${d.krok}" value="${J(k)}" aria-label="${d.t}"><b data-jv="${k}">${jemneText(k)}</b>${d.kraje ? `<div class="kraje"><span>${d.kraje[0]}</span><span>${d.kraje[1]}</span></div>` : ''}</div>`;
+};
+const upraveno = (klice) => klice.some((k) => k in (VZ.jemne || {}));
+// rozbalovací blok; otevřené bloky si pamatuje MENU_ST.podr (překreslení panelu je nezavře)
+const podrobne = (id, klice, obsah, vratit = 'Výchozí') => `<details class="podr" data-podr="${id}"${MENU_ST.podr?.includes(id) ? ' open' : ''}>
+  <summary>Podrobně${upraveno(klice) ? ' <i>upraveno</i>' : ''}${upraveno(klice) ? `<span class="vrat" data-vrat="${klice.join(',')}">${vratit}</span>` : ''}</summary>${obsah}</details>`;
+const podsek = (t) => `<p class="podsek">${t}</p>`;
+const nic = (t) => `<p class="popis">${t}</p>`;
 const KAMERY = [['volna', 'Volně', 'otáčet, posouvat a přiblížit myší'], ['dron', 'Dron', 'krouží nad městem sám'], ['ulice', 'Z ulice', 'nízko nad místem, kam se díváš'],
   ['chuze', 'Pěšky', 'procházka ve výšce očí'], ['auto', 'Za volantem', 'auto po městě, hry']];
 const HRY = [['volna_jizda', 'silnice', 'Volná jízda', 'jezdi, kam chceš', 1], ['zavod', 'stopky', 'Závod s časem', 'připravujeme'], ['zaparkuj', 'parking', 'Zaparkuj', 'připravujeme'], ['ferko', 'ferko', 'Chytni Ferka', 'připravujeme']];
 const KLAV = {
-  shora: [['Tah', 'otáčet'], ['Pravé tlačítko', 'posun'], ['Kolečko', 'přiblížení'], ['Dvojklik', 'otáčet kolem místa'], ['<kbd>←</kbd><kbd>→</kbd>', 'předvolby'], ['<kbd>P</kbd>', 'velikost pixelu'], ['<kbd>R</kbd>', 'výchozí pohled']],
+  shora: [['Tah', 'otáčet'], ['Pravé tlačítko', 'posun'], ['Kolečko', 'přiblížení'], ['Dvojklik', 'otáčet kolem místa'], ['<kbd>←</kbd><kbd>→</kbd>', 'předvolby'], ['<kbd>P</kbd>', 'velikost pixelu'], ['<kbd>B</kbd>', 's efekty / bez efektů'], ['<kbd>R</kbd>', 'výchozí pohled']],
   dotyk: [['1 prst', 'otáčet'], ['2 prsty', 'přiblížení a posun'], ['Dvě klepnutí', 'otáčet kolem místa']],
 };
 const klavAuto = `<div class="klavesy"><div><div class="wasd"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div><div>plyn · zatáčení · brzda<br>(nebo šipky)</div>
@@ -221,32 +286,122 @@ function tachoSvg(kmh) {
 const JIZDA = { ujeto: 0 };                                       // metry v této jízdě (pro ukazatele)
 const ujetoSlovy = () => JIZDA.ujeto < 1000 ? `${Math.round(JIZDA.ujeto)} m` : `${(JIZDA.ujeto / 1000).toFixed(1).replace('.', ',')} km`;
 
+// ---- Bez efektů: přepínač nahoře v kartě Vzhled (B) ----
+const tlacitkoBypass = () => `<button class="bypass${VZ.bypass ? ' vyp' : ''}" data-bypass title="Přepnout s efekty / bez efektů (B)">${IK.vrstvy}<span>${VZ.bypass ? 'Bez efektů' : 'Efekty zapnuté'}<small>${VZ.bypass ? 'jako izomapa, čas a počasí zůstávají' : 'porovnat s mapou bez efektů'}</small></span><i class="${VZ.bypass ? '' : 'on'}"></i><kbd>B</kbd></button>`;
+
+// ---- předvolby: listování ‹ název › (11 čipů zabralo 5 řádků) + vlastní: Uložit jako…, Přepsat, Smazat ----
+let PV_ZPRAVA = null;                                             // { t, chyba } pod tlačítky, zmizí s další akcí
+const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function sekcePredvolby() {
+  const klice = Object.keys(PREDVOLBY), k = klice.find(jePredvolba), i = klice.indexOf(k) + 1;
+  const posl = PREDVOLBY[MENU_ST.posledni]?.vlastni ? MENU_ST.posledni : null;   // naposledy použitá vlastní předvolba
+  const nazevPosl = posl ? escHtml(PREDVOLBY[posl].nazev) : '';
+  let pod = '';
+  if (MENU_ST.pv === 'uloz') {
+    pod = `<div class="pvform"><input type="text" data-pvnazev maxlength="40" value="${posl && !k ? nazevPosl : ''}" placeholder="Název předvolby" aria-label="Název předvolby">
+      <label class="sw" data-pvsez><span class="t">Uložit i roční období<small>${OBDOBI[SEASON] || ''}</small></span><i class="${MENU_ST.pvsezona ? 'on' : ''}"></i></label>
+      <div class="pvakce"><button data-pv="potvrd" class="hlavni">Uložit</button><button data-pv="zrus">Zrušit</button></div></div>`;
+  } else if (MENU_ST.pv === 'smaz' && posl) {
+    pod = `<div class="pvform"><p>Smazat předvolbu <b>${nazevPosl}</b>?</p>
+      <div class="pvakce"><button data-pv="smazano" class="hlavni">Smazat</button><button data-pv="zrus">Nechat</button></div></div>`;
+  } else {
+    pod = `<div class="pvakce"><button data-pv="uloz">Uložit jako…</button>${posl ? `<button data-pv="prepis" ${k === posl ? 'disabled' : ''} title="Přepsat „${nazevPosl}“ tímto nastavením">Přepsat</button><button data-pv="smaz" class="pozor" title="Smazat „${nazevPosl}“">Smazat</button>` : ''}</div>`;
+  }
+  if (PV_ZPRAVA) pod += `<p class="pvzprava${PV_ZPRAVA.chyba ? ' chyba' : ''}">${escHtml(PV_ZPRAVA.t)}</p>`;
+  return sek('Předvolba', `<div class="listuj"><button data-listuj="-1" title="Předchozí (←)" aria-label="Předchozí předvolba">‹</button>
+    <button data-listuj="1" class="nazev${k ? '' : ' vlastni'}" title="Další (→)">${k ? escHtml(PREDVOLBY[k].nazev) : 'Vlastní nastavení'}</button>
+    <button data-listuj="1" title="Další (→)" aria-label="Další předvolba">›</button></div>${pod}`,
+  [k && `${PREDVOLBY[k].vlastni ? 'moje · ' : ''}${i} z ${klice.length}`, !herniRezim() && '← →'].filter(Boolean).join(' · '));
+}
+// uložení na server (server.py zapíše volby/predvolby3d.json); i = index přepisované, jinak nová na konec
+async function ulozPredvolbu(nazev, sObdobim, i = null) {
+  const p = { nazev: nazev.trim().slice(0, 40) || 'Moje předvolba', ...Object.fromEntries(Object.keys(ZAKLAD).map((k) => [k, VZ[k]])), jemne: cistJemne(VZ) };
+  if (sObdobim) p.sezona = SEASON;
+  const nove = [...VLASTNI];
+  if (i == null) nove.push(p); else nove[i] = { ...p, ...(VLASTNI[i]?.sezona && !sObdobim ? { sezona: VLASTNI[i].sezona } : {}) };
+  return zapisVlastni(nove, i == null ? nove.length - 1 : i, `Uloženo: ${p.nazev}`);
+}
+async function smazPredvolbu(i) {
+  const nazev = VLASTNI[i]?.nazev;
+  return zapisVlastni(VLASTNI.filter((_, j) => j !== i), null, `Smazáno: ${nazev}`);
+}
+async function zapisVlastni(nove, vybrat, zprava) {
+  try {
+    const r = await fetch('/predvolby3d', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nove) });
+    if (!r.ok) throw new Error(await r.text() || r.status);
+    VLASTNI = nove; obnovPredvolby();
+    MENU_ST.posledni = vybrat == null ? null : `u${vybrat}`; MENU_ST.pv = null;
+    PV_ZPRAVA = { t: `${zprava} (volby/predvolby3d.json)` };
+  } catch (e) {
+    PV_ZPRAVA = { t: `Nepodařilo se uložit: ${e.message}. Ukládat jde jen na tomhle Macu (server.py).`, chyba: 1 };
+  }
+  oznac();
+  return !PV_ZPRAVA.chyba;
+}
+
 // ---- sekce panelu ----
 const SEKCE = {
   vzhled: () => {
     const h = hodinaTed();
     return `
+    ${tlacitkoBypass()}
     ${sek('Roční období', chips('sezona', Object.entries(OBDOBI)))}
     ${sek('Denní doba', `<input class="den" type="range" min="0" max="24" step="0.25" value="${h}" aria-label="Denní doba"><div class="ends"><span>0:00</span><span>12:00</span><span>24:00</span></div>
-      ${sw('realny', 'Podle skutečného času')}<label class="sw" data-sw="plyne"><span class="t">Den za minutu</span><i class="${VZ.hodina === 'plyne' ? 'on' : ''}"></i></label>`, `<span data-cas>${casSlovy(h)}</span>`)}
-    ${sek('Počasí', chips('pocasi', [['jasno', 'Jasno'], ['mraky', 'Mraky'], ['dest', 'Déšť'], ['snih', 'Sníh']]) + `<div style="margin-top:8px">${radek('Mlha', chips('mlha', [[0, 'Žádná'], [1, 'Opar'], [2, 'Mlha']]))}</div>`)}
-    ${(() => {                                                    // předvolby: jeden řádek ‹ název › (11 čipů zabralo 5 řádků)
-      const k = Object.keys(PREDVOLBY).find(jePredvolba), n = Object.keys(PREDVOLBY).length, i = Object.keys(PREDVOLBY).indexOf(k) + 1;
-      return sek('Předvolba', `<div class="listuj"><button data-listuj="-1" title="Předchozí (←)" aria-label="Předchozí předvolba">‹</button>
-        <button data-listuj="1" class="nazev${k ? '' : ' vlastni'}" title="Další (→)">${k ? PREDVOLBY[k].nazev : 'Vlastní nastavení'}</button>
-        <button data-listuj="1" title="Další (→)" aria-label="Další předvolba">›</button></div>`, `${k ? `${i} z ${n}` : ''}${herniRezim() ? '' : ' · ← →'}`);
-    })()}
+      ${sw('realny', 'Podle skutečného času')}<label class="sw" data-sw="plyne"><span class="t">Den za minutu</span><i class="${VZ.hodina === 'plyne' ? 'on' : ''}"></i></label>
+      ${podrobne('slunce', ['slunceAz', 'slunceVys'], podsek('Slunce') + posuvnik('slunceAz') + posuvnik('slunceVys')
+        + nic(VZ.hodina === 'plyne' ? 'Při Dni za minutu jde slunce podle hodin.' : 'Posunem nastavíš vlastní směr slunce, posuvník hodin pak mění jen den a noc.'), 'Podle hodin')}`, `<span data-cas>${casSlovy(h)}</span>`)}
+    ${sek('Počasí', chips('pocasi', [['jasno', 'Jasno'], ['mraky', 'Mraky'], ['dest', 'Déšť'], ['snih', 'Sníh']]) + `<div style="margin-top:8px">${radek('Mlha', chips('mlha', [[0, 'Žádná'], [1, 'Opar'], [2, 'Mlha']]))}</div>`
+      + podrobne('pocasi', ['mlhaHustota', 'mlhaOd', 'mlhaBarva', 'mrakyStin', 'mrakyPokryti', 'dest', 'sero', 'snih'],
+        (VZ.mlha ? podsek('Mlha') + posuvnik('mlhaHustota') + posuvnik('mlhaOd') + posuvnik('mlhaBarva') : nic('Mlhu doladíš, až ji zapneš (Opar nebo Mlha).'))
+        + podsek('Mraky') + posuvnik('mrakyStin') + posuvnik('mrakyPokryti')
+        + podsek('Déšť a sníh') + posuvnik('dest') + posuvnik('sero') + posuvnik('snih')))}
+    ${sek('Obloha a pozadí', chips('pozadi', [['mapa', 'Jako mapa'], ['cas', 'Podle času'], ['vlastni', 'Vlastní']])
+      + podrobne('nebe', ['nebeH', 'nebeD', 'nebeJas', 'nebeSyt', 'hvezdy'],
+        (VZ.pozadi === 'vlastni' ? ['nebeH', 'nebeD', 'nebeJas', 'nebeSyt'].map(posuvnik).join('') : '')
+        + (VZ.pozadi !== 'mapa' ? posuvnik('hvezdy') + nic(VZ.pozadi === 'cas' ? 'Barvy jdou s denní dobou: svítání, den, soumrak, noc. Hvězdy svítí v noci.' : 'Hvězdy svítí v noci.')
+          : nic('Přechod barev a hvězdy se ukážou s pozadím Podle času nebo Vlastní.'))))}
+    ${sekcePredvolby()}
     ${sek('Kresba', radek('Pixel', chips('pix', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']])) + radek('Obrysy', chips('obrysy', [[0, 'Žádné'], [1, 'Jemné'], [2, 'Výrazné']]))
-      + `<div style="margin-top:6px">${sw('kouty', 'Stín v koutech')}${sw('kreslene', 'Kreslené barvy')}</div>`, '<kbd style="height:18px;min-width:18px;font-size:10.5px;border-bottom-width:2px">P</kbd> pixel')}
+      + radek('Polotón', chips('poloton', [[0, 'Ne'], [1, 'Černobílý'], [2, 'Barevný']]))
+      + radek('CRT', chips('crt', [[0, 'Ne'], [1, 'Jemný'], [2, 'Silný']]))
+      + `<div style="margin-top:6px">${sw('kouty', 'Stín v koutech')}${sw('kreslene', 'Kreslené barvy')}${sw('detaily', 'Detaily zblízka', null, 'tráva, asfalt, dlažba, čáry')}</div>`
+      + `<p class="podsek">Paleta</p><div class="cipy">${Object.entries(PALETY).map(([k, p]) => `<button class="cip${VZ.paleta === k ? ' on' : ''}" data-k="paleta" data-v="${k}">${p.nazev}</button>`).join('')}</div>`
+      + podrobne('kresba', ['obrysSila', 'obrysTl', 'koutySila', 'koutyDosah', 'odstiny', 'polotonVel', 'polotonUhel', 'polotonSila', 'urovne', 'ditherSila', 'ditherVel', 'crtRadky', 'crtMaska', 'crtZakr', 'crtJas'],
+        (VZ.crt ? podsek('CRT monitor') + ['crtRadky', 'crtMaska', 'crtZakr', 'crtJas'].map(posuvnik).join('') : '') +
+        (VZ.obrysy ? podsek('Obrysy') + posuvnik('obrysSila') + posuvnik('obrysTl') : '')
+        + (VZ.kouty ? podsek('Stín v koutech') + posuvnik('koutySila') + posuvnik('koutyDosah') : '')
+        + (VZ.kreslene ? podsek('Kreslené barvy') + posuvnik('odstiny') : '')
+        + (VZ.poloton ? podsek('Polotón') + ['polotonVel', 'polotonUhel', 'polotonSila'].map(posuvnik).join('') : '')
+        + (VZ.paleta !== 'ne' ? podsek('Paleta') + (VZ.paleta === 'urovne' ? posuvnik('urovne') : '') + posuvnik('ditherSila') + posuvnik('ditherVel') : '')
+        + (VZ.obrysy && VZ.kouty && VZ.kreslene && VZ.poloton && VZ.crt && VZ.paleta !== 'ne' ? '' : nic(`Další posuvníky se ukážou po zapnutí: ${[!VZ.obrysy && 'obrysů', !VZ.kouty && 'stínu v koutech', !VZ.kreslene && 'kreslených barev', !VZ.poloton && 'polotónu', !VZ.crt && 'CRT', VZ.paleta === 'ne' && 'palety'].filter(Boolean).join(', ')}.`))),
+      '<kbd style="height:18px;min-width:18px;font-size:10.5px;border-bottom-width:2px">P</kbd> pixel')}
     ${sek('Barvy a efekty', `<div class="cipy" style="margin-bottom:8px">${Object.entries(BARVY).map(([k, b]) => `<button class="cip${VZ.barvy === k ? ' on' : ''}" data-k="barvy" data-v="${k}">${b.nazev}</button>`).join('')}</div>`
-      + radek('Maketa', chips('maketa', [[0, 'Ne'], [1, 'Slabá'], [2, 'Silná']])) + radek('Film', chips('film', [[0, 'Ne'], [1, 'Jemný'], [2, 'Výrazný']])))}`;
+      + radek('Maketa', chips('maketa', [[0, 'Ne'], [1, 'Slabá'], [2, 'Silná']])) + radek('Film', chips('film', [[0, 'Ne'], [1, 'Jemný'], [2, 'Výrazný']]))
+      + podrobne('barvy', ['jas', 'teplota', 'nadech', 'stiny', 'sytost', 'kontrast', 'vineta', 'cerna', 'bila', 'tStiny', 'tStred', 'tSvetla', 'splitSila', 'splitSt', 'splitSv', 'splitVyv', 'tiltSila', 'tiltPas', 'tiltPoloha', 'tiltSytost', 'zrno', 'filmNadech', 'filmKrivka', 'filmLemy', 'filmVineta'],
+        podsek('Barvy') + ['jas', 'teplota', 'nadech', 'stiny', 'sytost', 'kontrast', 'vineta'].map(posuvnik).join('')
+        + podsek('Tónová křivka') + ['cerna', 'bila', 'tStiny', 'tStred', 'tSvetla'].map(posuvnik).join('')
+        + podsek('Dělené tónování') + ['splitSila', 'splitSt', 'splitSv', 'splitVyv'].map(posuvnik).join('')
+        + (VZ.maketa ? podsek('Maketa') + ['tiltSila', 'tiltPas', 'tiltPoloha', 'tiltSytost'].map(posuvnik).join('') : '')
+        + (VZ.film ? podsek('Film') + ['zrno', 'filmNadech', 'filmKrivka', 'filmLemy', 'filmVineta'].map(posuvnik).join('') : '')
+        + (VZ.maketa && VZ.film ? '' : nic(`Další posuvníky se ukážou po zapnutí: ${[!VZ.maketa && 'makety', !VZ.film && 'filmu'].filter(Boolean).join(', ')}.`))))}
+    ${sek('Světlo a ostrost', radek('Záře', chips('zare', [[0, 'Ne'], [1, 'Slabá'], [2, 'Silná']])) + radek('Paprsky', chips('paprsky', [[0, 'Ne'], [1, 'Slabé'], [2, 'Silné']]))
+      + radek('Ostrost', chips('ostrost', [[0, 'Ne'], [1, 'Střed'], [2, 'Myš']]))
+      + podrobne('svetlo', ['zareSila', 'zareDosah', 'zarePrah', 'paprskySila', 'paprskyDelka', 'paprskyPrah', 'ostrostSila', 'ostrostHloubka', 'svJas', 'svBarva'],
+        podsek('Noční světla') + posuvnik('svJas') + posuvnik('svBarva')
+        + (VZ.zare ? podsek('Záře') + ['zareSila', 'zareDosah', 'zarePrah'].map(posuvnik).join('') : '')
+        + (VZ.paprsky ? podsek('Paprsky slunce') + ['paprskySila', 'paprskyDelka', 'paprskyPrah'].map(posuvnik).join('') : '')
+        + (VZ.ostrost ? podsek(VZ.ostrost === 2 ? 'Ostrost podle myši' : 'Ostrost podle středu') + ['ostrostSila', 'ostrostHloubka'].map(posuvnik).join('') : '')
+        + (VZ.zare && VZ.paprsky && VZ.ostrost ? '' : nic(`Další posuvníky se ukážou po zapnutí: ${[!VZ.zare && 'záře', !VZ.paprsky && 'paprsků', !VZ.ostrost && 'ostrosti'].filter(Boolean).join(', ')}.`))
+        + nic('Záře září hlavně v noci (světla) a na nejsvětlejších místech ve dne. Paprsky jsou nejvýraznější v mlze a při nízkém slunci.')))}`;
   },
   pohled: () => `
     ${sek('Pohled', `<div class="seznam">${KAMERY.map(([k, t, s]) => `<button data-kamera="${k}" class="${VZ.kamera === k ? 'on' : ''}">${IK[k]}<span>${t}<small>${s}</small></span>${(k === 'chuze' || k === 'auto') && !VIDEL.has(k) ? '<span class="nove">nové</span>' : ''}</button>`).join('')}</div>`)}
     ${sek('Ovládání', `<div class="tabulka">${(DOTYK ? KLAV.dotyk : KLAV.shora).map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`, DOTYK ? 'dotyk' : 'myš')}`,
   mesto: () => `
     ${sek('Život ve městě', sw('zivot', 'Lidé a zvířata', 'lide') + sw('auta', 'Auta', 'auto', AUTA ? String(AUTA.cars.length) : '') + sw('vlny', 'Vlnky na vodě', 'voda'))}
-    ${sek('Stromy', chips('stromy', [['3d', '3D'], ['obrazky', 'Obrázky']]) + '<p class="popis">3D jsou jemnější, obrázky jako ve 2D mapě. Ve větru se houpou, na podzim padá listí, v zimě sníh z větví.</p>')}`,
+    ${sek('Stromy', chips('stromy', [['3d', '3D'], ['obrazky', 'Obrázky']]) + '<p class="popis">3D jsou jemnější, obrázky jako ve 2D mapě. Ve větru se houpou, na podzim padá listí, v zimě sníh z větví.</p>'
+      + podrobne('priroda', ['vitr', 'listi', 'snihStromy'], ['vitr', 'listi', 'snihStromy'].map(posuvnik).join('')
+        + nic(`Listí padá jen na podzim, sníh z korun jen v zimě${SEASON === 'autumn' ? ' (teď podzim)' : SEASON === 'winter' ? ' (teď zima)' : ''}. Vítr sílí i v dešti.`)))}`,
   hra: () => `
     ${sek('Hry', `<div class="seznam">${HRY.map(([k, ik, t, s, ok]) => `<button data-hra="${k}" ${ok ? '' : 'disabled'} class="${ok && VZ.kamera === 'auto' ? 'on' : ''}">${IK[ik]}<span>${t}<small>${s}</small></span></button>`).join('')}</div>`)}
     ${sek('Ovládání', ovladani())}`,
@@ -258,7 +413,7 @@ const SEKCE = {
     ${sek('3D Hodonín', '<p class="popis" style="margin:0">Zkouška 3D mapy z izomapy: výřez 600 × 600 m u náměstí, stejná data jako 2D mapa. Zatím jen na tomhle počítači.</p>')}
     ${sek('Výkon', '<div class="vykon" data-vykon style="white-space:pre-line;align-items:flex-start"></div>')}
     <div class="akce"><button data-akce="foto">${IK.foto}Uložit obrázek</button></div>
-    ${sek('Klávesy', `<div class="tabulka"><span><kbd>Esc</kbd></span><span>otevřít a zavřít menu</span><span><kbd>←</kbd><kbd>→</kbd></span><span>předvolby</span><span><kbd>P</kbd></span><span>velikost pixelu</span><span><kbd>R</kbd></span><span>výchozí pohled</span></div>`)}`,
+    ${sek('Klávesy', `<div class="tabulka"><span><kbd>Esc</kbd></span><span>otevřít a zavřít menu</span><span><kbd>←</kbd><kbd>→</kbd></span><span>předvolby</span><span><kbd>P</kbd></span><span>velikost pixelu</span><span><kbd>B</kbd></span><span>s efekty / bez efektů</span><span><kbd>R</kbd></span><span>výchozí pohled</span></div>`)}`,
 };
 const RAIL = {
   prohlizeni: [['vzhled', 'vzhled', 'Vzhled'], ['pohled', 'pohled', 'Pohled'], ['mesto', 'mesto', 'Město'], ['hra', 'hra', 'Hra']],
@@ -277,6 +432,9 @@ const ovl = m3('div', 'm3-ovl m3-sklo', [['plus', 'Přiblížit'], ['minus', 'Od
 const hudMise = m3('div', 'm3-hud-mise m3-sklo');
 const hudTacho = m3('div', 'm3-hud-tacho m3-sklo');
 const hudKlavesy = m3('div', 'm3-hud-klavesy m3-sklo');
+const stitekBypass = m3('button', 'm3-stitek m3-sklo');            // na mapě, ať se vypnuté efekty nezapomenou
+stitekBypass.title = 'Zapnout efekty (B)';
+stitekBypass.addEventListener('click', () => { VZ.bypass = 0; oznac(); efekty(); });
 const vRezimu = () => (VZ.kamera === 'auto' ? 'auto' : VZ.kamera === 'chuze' ? 'chuze' : 'prohlizeni');
 
 function kresliRail() {
@@ -300,6 +458,8 @@ function kresliHud() {
   ovl.querySelectorAll('[data-ovl="plus"],[data-ovl="minus"]').forEach((b) => { b.hidden = VZ.kamera === 'ulice'; });
   hudMise.hidden = r !== 'auto'; hudTacho.hidden = r !== 'auto';
   hudKlavesy.hidden = r === 'prohlizeni' || DOTYK;
+  stitekBypass.hidden = !VZ.bypass || r === 'auto';                 // za volantem je nahoře mise
+  stitekBypass.innerHTML = `${IK.vrstvy}Bez efektů<kbd>B</kbd>`;
   hudMise.innerHTML = `${IK.silnice}<b>Volná jízda</b><small data-ujeto>· ujeto ${ujetoSlovy()}</small>`;
   hudKlavesy.innerHTML = r === 'auto'
     ? '<span><kbd>W</kbd><kbd>S</kbd> plyn, brzda</span><span><kbd>A</kbd><kbd>D</kbd> zatáčení</span><span><kbd>␣</kbd> smyk</span><span><kbd>Enter</kbd> na silnici</span><span><kbd>Esc</kbd> menu</span>'
@@ -317,9 +477,14 @@ function menuKamera() {
 }
 
 // ---- ovládání ----
+// skupiny, které vypíná Bez efektů (čas, slunce a počasí ne)
+const EFEKTOVE = new Set(['obrysy', 'kouty', 'kreslene', 'maketa', 'film', 'barvy', 'mlha', 'zare', 'paprsky', 'ostrost', 'poloton', 'paleta', 'pozadi', 'crt', 'tony', 'svetla']);
 const prepni = (klic, v) => {
   if (klic === 'sezona') return prepniObdobi(v);
   VZ[klic] = /^-?\d+(\.\d+)?$/.test(v) ? +v : v;
+  zrusSkupinu(klic);                                              // čip = nová úroveň, posuvníky skupiny od ní znovu
+  if (EFEKTOVE.has(klic)) VZ.bypass = 0;                           // změna efektu při Bez efektů by nebyla vidět
+  PV_ZPRAVA = null;
   oznac(); pouzij();
 };
 function otevriSekci(k) {
@@ -341,8 +506,28 @@ panel.addEventListener('click', (e) => {
     const k = s.dataset.sw;
     if (k === 'plyne') { if (VZ.hodina === 'plyne') nastavHodinu(HODINA.value); else { VZ.hodina = 'plyne'; VZ.noc = 1; VZ.realny = 0; } }
     else if (k === 'realny') { VZ.realny = VZ.realny ? 0 : 1; if (VZ.realny) { const d = new Date(); nastavHodinu(d.getHours() + d.getMinutes() / 60); } }
-    else VZ[k] = VZ[k] ? 0 : 1;
+    else { VZ[k] = VZ[k] ? 0 : 1; zrusSkupinu(k); if (EFEKTOVE.has(k)) VZ.bypass = 0; }
     oznac(); pouzij(); return;
+  }
+  if (t.closest('[data-bypass]')) { VZ.bypass = VZ.bypass ? 0 : 1; oznac(); efekty(); return; }
+  if (t.closest('[data-pvsez]')) { e.preventDefault(); MENU_ST.pvsezona = !MENU_ST.pvsezona; oznac(); return; }
+  const vrat = t.closest('[data-vrat]');
+  if (vrat) {                                                      // „Výchozí“ / „Podle hodin“ v hlavičce Podrobně
+    e.preventDefault();
+    for (const k of vrat.dataset.vrat.split(',')) delete VZ.jemne[k];
+    oznac(); pouzij(); return;
+  }
+  const pv = t.closest('[data-pv]');
+  if (pv && !pv.disabled) {
+    const a = pv.dataset.pv, i = PREDVOLBY[MENU_ST.posledni]?.vlastni ? +MENU_ST.posledni.slice(1) : null;
+    PV_ZPRAVA = null;
+    if (a === 'uloz') { MENU_ST.pv = 'uloz'; MENU_ST.pvsezona = false; oznac(); panel.querySelector('[data-pvnazev]')?.focus(); }
+    else if (a === 'zrus') { MENU_ST.pv = null; oznac(); }
+    else if (a === 'potvrd') ulozPredvolbu(panel.querySelector('[data-pvnazev]')?.value || '', MENU_ST.pvsezona);
+    else if (a === 'prepis' && i != null) ulozPredvolbu(VLASTNI[i].nazev, false, i);
+    else if (a === 'smaz') { MENU_ST.pv = 'smaz'; oznac(); }
+    else if (a === 'smazano' && i != null) smazPredvolbu(i);
+    return;
   }
   const p = t.closest('[data-predvolba]'); if (p) return pouzijPredvolbu(p.dataset.predvolba);
   const l = t.closest('[data-listuj]'); if (l) return listuj(+l.dataset.listuj);
@@ -358,13 +543,45 @@ panel.addEventListener('click', (e) => {
   }
 });
 // posuvník denní doby: táhnutí ukazuje hodinu, slunce a noc se nastaví hned (stínová mapa až po puštění)
+// posuvníky Podrobně: táhnutí mění jen uniformy (efekty) a směr slunce, panel se překreslí až po puštění
+function jemneNastav(k, v) {
+  if (VZ.bypass && EFEKTOVE.has(JEMNE[k].sk)) { VZ.bypass = 0; kresliHud(); const b = panel.querySelector('[data-bypass]'); if (b) b.outerHTML = tlacitkoBypass(); }
+  if (Math.abs(v - JEMNE[k].z(VZ)) < 1e-9 && k !== 'slunceAz' && k !== 'slunceVys') delete VZ.jemne[k]; else VZ.jemne[k] = v;
+  if (JEMNE[k].sk === 'slunce') {                                // vlastní slunce = oba úhly (druhý z dnešní polohy)
+    for (const o of ['slunceAz', 'slunceVys']) if (!(o in VZ.jemne)) VZ.jemne[o] = JEMNE[o].z(VZ);
+    smerSlunce();
+  }
+  const b = panel.querySelector(`[data-jv="${k}"]`); if (b) { b.textContent = jemneText(k); b.parentElement.classList.toggle('upr', k in VZ.jemne); }
+  efekty();
+}
 panel.addEventListener('input', (e) => {
+  if (e.target.dataset.j) return jemneNastav(e.target.dataset.j, +e.target.value);
   if (!e.target.classList.contains('den')) return;
   VZ.realny = 0; nastavHodinu(+e.target.value);
   const l = panel.querySelector('[data-cas]'); if (l) l.textContent = casSlovy(+e.target.value);
   pouzij.slunceOdlozene = true;
 });
-panel.addEventListener('change', (e) => { if (e.target.classList.contains('den')) { pouzij.slunceOdlozene = false; oznac(); pouzij(); } });
+panel.addEventListener('change', (e) => {
+  if (e.target.classList.contains('den')) { pouzij.slunceOdlozene = false; oznac(); pouzij(); }
+  if (e.target.dataset.j) { PV_ZPRAVA = null; oznac(); pouzij(); }   // pouzij: stínová mapa pro nové slunce, název předvolby
+});
+panel.addEventListener('dblclick', (e) => {                        // dvojklik na posuvník = výchozí hodnota (jako v Lightroomu)
+  const r = e.target.closest('.jem'); if (!r) return;
+  const k = r.querySelector('[data-j]').dataset.j;
+  if (JEMNE[k].sk === 'slunce') { delete VZ.jemne.slunceAz; delete VZ.jemne.slunceVys; } else delete VZ.jemne[k];
+  oznac(); pouzij();
+});
+panel.addEventListener('toggle', (e) => {                          // otevřené Podrobně přežije překreslení panelu
+  const id = e.target.dataset?.podr; if (!id) return;
+  const s = new Set(MENU_ST.podr || []); if (e.target.open) s.add(id); else s.delete(id);
+  MENU_ST.podr = [...s]; ulozMenu();
+}, true);
+panel.addEventListener('keydown', (e) => {                         // psaní názvu: klávesy nejdou do mapy (P, R, šipky, WASD)
+  if (!e.target.matches('input[type="text"]')) return;
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); ulozPredvolbu(e.target.value, MENU_ST.pvsezona); }
+  if (e.key === 'Escape') { MENU_ST.pv = null; oznac(); }
+});
 ovl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-ovl]'); if (!b) return;
   const k = b.dataset.ovl;
@@ -393,13 +610,20 @@ function ulozObrazek() {
   }, 'image/png');
 }
 // předvolba je vybraná, když nastavení (a případně období) odpovídá přesně jí
-const jePredvolba = (p) => { const v = predvolbaVZ(p), s = PREDVOLBY[p].sezona; return (!s || s === SEASON) && Object.keys(ZAKLAD).every((k) => VZ[k] === v[k]); };
+// (i podrobné nastavení: posunuté hodnoty se musí shodovat, ±0,000001)
+const jePredvolba = (p) => {
+  const v = predvolbaVZ(p), s = PREDVOLBY[p].sezona;
+  if ((s && s !== SEASON) || !Object.keys(ZAKLAD).every((k) => VZ[k] === v[k])) return false;
+  const a = cistJemne(VZ), b = cistJemne(v), kl = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...kl].every((k) => k in a && k in b && Math.abs(a[k] - b[k]) < 1e-6);
+};
 function listuj(d) {                                             // o jednu předvolbu dál / zpět, dokola
   const k = Object.keys(PREDVOLBY), i = k.findIndex(jePredvolba);
   pouzijPredvolbu(k[i < 0 ? (d > 0 ? 0 : k.length - 1) : (i + d + k.length) % k.length]);
 }
 function pouzijPredvolbu(p) {
-  Object.assign(VZ, predvolbaVZ(p)); VZ.realny = 0;
+  Object.assign(VZ, predvolbaVZ(p)); VZ.realny = 0; VZ.bypass = 0;
+  MENU_ST.posledni = p; MENU_ST.pv = null; PV_ZPRAVA = null;
   const s = PREDVOLBY[p].sezona;
   if (s && s !== SEASON) return prepniObdobi(s);
   oznac(); pouzij();

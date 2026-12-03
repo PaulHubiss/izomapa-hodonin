@@ -263,16 +263,16 @@ const STROMY = (() => {
       bb.visible = rezim !== '3d';
       for (const m of meshe) m.visible = rezim === '3d';
     }
-    const sila = SILA[st.pocasi] ?? 0.3;
+    const sila = (SILA[st.pocasi] ?? 0.3) * (st.vitr ?? 1);              // vítr, listí a sníh: násobky z Podrobně (menu Město)
     VITR.value.set(sila, st.cas);
     const dt = Math.min(0.1, Math.max(0, st.cas - minule)); minule = st.cas;
     // nové částice: listí ~8 za sekundu v zorném poli (ve větru víc), sníh hrstka asi každé 1,5 s
     if (LISTI && listnaceIdx.length) {
-      zasobaL += dt * 8 * (0.6 + sila);
+      zasobaL += dt * 8 * (0.6 + sila) * (st.listi ?? 1);
       while (zasobaL >= 1) { zasobaL--; const t = stromBlizko(listnaceIdx, st.stred, st.polomer); if (t) list(t, st.cas, sila); }
     }
     if (ZIMA && vsechnyIdx.length) {
-      zasobaS += dt / 1.5;
+      zasobaS += dt / 1.5 * (st.snih ?? 1);
       while (zasobaS >= 1) { zasobaS--; const t = stromBlizko(vsechnyIdx, st.stred, st.polomer); if (t) snih(t); }
     }
     let zmena = false;

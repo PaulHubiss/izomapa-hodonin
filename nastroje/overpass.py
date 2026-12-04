@@ -1,29 +1,27 @@
-# společný dotaz na Overpass API (OpenStreetMap) pro nastroje/kominy.py a nastroje/prejezdy.py
-# Veřejný overpass-api.de bývá přetížený: vrací 502/429 („All query workers are busy … retry using exponential
-# backoff“) a curl -f to přes HTTP/2 hlásí jako exit 56. Proto: opakovat s rostoucím čekáním, pak zkusit zrcadlo.
-# Jiný server: proměnná prostředí OVERPASS_URL (např. vlastní instance).
-import json, os, subprocess, time
+# dotaz na Overpass API (OpenStreetMap, ODbL, bez registrace): nastroje/hriste.py, kominy.py, prejezdy.py, cyklotrasy_osm.py
+import json, subprocess, sys, time
 
-SERVERY = [os.environ['OVERPASS_URL']] if os.environ.get('OVERPASS_URL') else [
-    'https://overpass-api.de/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter',
-]
+URL = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 
 
-def dotaz(q, pokusu=5):
-    """Pošle dotaz Overpass QL, vrátí seznam 'elements'. Při přetížení čeká 5, 10, 20, 40 s, pak další server."""
-    chyba = None
-    for url in SERVERY:
-        for k in range(pokusu):
-            r = subprocess.run(['curl', '-s', '-m', '120', '-A', 'izomapa-tools/1.0', '-w', '\n%{http_code}',
-                                '--data-urlencode', f'data={q}', url], capture_output=True, text=True)
-            telo, _, kod = r.stdout.rpartition('\n')
-            if r.returncode == 0 and kod == '200':
-                return json.loads(telo)['elements']
-            chyba = f'{url}: curl {r.returncode}, HTTP {kod or "-"}'
-            if kod in ('400',):                      # chybný dotaz – opakování nepomůže
-                raise RuntimeError(chyba + '\n' + telo[:500])
-            if k < pokusu - 1:
-                print(f'Overpass nedostupný ({chyba}), zkusím znovu za {5 * 2 ** k} s')
-                time.sleep(5 * 2 ** k)
-    raise RuntimeError(f'Overpass nedostupný ani po opakování: {chyba}')
+def overpass(dotaz, pokusu=6, pauza=20):
+    """odpověď Overpassu jako dict s 'elements'; Overpass bývá přetížený, proto střídá hlavní a záložní server.
+    Když neuspěje ani jeden pokus, skončí přes sys.exit se srozumitelnou hláškou (SystemExit jde odchytit)."""
+    for pokus in range(pokusu):
+        url = URL[pokus % 2]
+        try:
+            t = subprocess.run(['curl', '-s', '-f', '-m', '150', '-A', 'izomapa-tools/1.0', '--data-urlencode', f'data={dotaz}', url],
+                               check=True, capture_output=True, text=True, encoding='utf-8').stdout
+            d = json.loads(t); d['elements']
+            return d
+        except subprocess.CalledProcessError as ex:     # curl -f: HTTP chyba nebo timeout = server přetížený
+            print(url, 'nedostupný, curl', ex.returncode, flush=True)
+        except (ValueError, KeyError, TypeError) as ex:  # odpověď přišla, ale není to JSON s elements
+            print(url, 'vrátil chybnou odpověď:', str(ex)[:120], t[:200], flush=True)
+        if pokus + 1 < pokusu: time.sleep(pauza)
+    sys.exit('Overpass nedostupný, zkus to později')
+
+
+def dotaz(q):
+    """jen seznam 'elements' (Hodonín: naše skripty verejna_mista, zoo, podniky, osm_dotaz, osm_stari volají tohle)"""
+    return overpass(q)['elements']

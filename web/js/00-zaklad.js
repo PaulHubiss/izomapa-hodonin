@@ -18,7 +18,17 @@
   // řídit se hodinami (skutečnými nebo virtuálními): vypínač „Podle skutečného času“, nebo běžící Den za minutu.
   // Ukázka vypínač nepřepíná, ať to nevypadá, že se zapnul sám (Pavel 2026-11-26).
   const podleHodin = () => !!DZM || !!document.getElementById('realTime')?.checked;
-  const [TILES, OV] = await Promise.all([fetch('tiles.json' + DV, NC).then((r) => r.json()), fetch('overlay.json' + DV, NC).then((r) => r.json())]);
+  const getJson = (u) => fetch(u, NC).then((r) => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
+  const [TILES, OV] = await Promise.all([getJson('tiles.json' + DV), getJson('overlay.json' + DV)]).catch((e) => {
+    console.error(e);                                      // výpadek sítě nebo serveru: místo věčného „Načítám mapu…“ říct, co dělat
+    const l = document.getElementById('loading'), b = document.createElement('button');
+    b.className = 'px-btn'; b.type = 'button'; b.textContent = 'Zkusit znovu'; b.addEventListener('click', () => location.reload());
+    const t = document.createElement('p'); t.textContent = 'Mapu se nepodařilo načíst. Zkontrolujte připojení k internetu a zkuste to znovu.';
+    t.style.cssText = 'max-width: 32ch; margin: 0; text-align: center';
+    l.replaceChildren(t, b); l.style.cssText = 'pointer-events: auto; align-content: center; gap: 16px; padding: 16px';
+    return [];
+  });
+  if (!TILES) return;
   const HASICI_CFG = {{HASICI}}, VYLUKY_CFG = {{VYLUKY}};    // mesto.json "hasici", "vyluky" (prostředníci functions/api/hasici.js, vyluky.js)
   const PAMATKY = OV.pamatky || [];                        // kulturní památky (nastroje/pamatky.py), přepínač u ostatních vrstev
   const PODNIKY = OV.podniky || [];                        // restaurace, kavárny, hospody (nastroje/podniky.py), vlastní přepínač

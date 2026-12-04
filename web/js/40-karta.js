@@ -48,7 +48,8 @@
     return s;
   };
   const dlZ = (radky) => { const dl = document.createElement('dl'); for (const [a, b] of radky) { const dt = document.createElement('dt'); dt.textContent = a; const dd = document.createElement('dd'); dd.textContent = b; dl.append(dt, dd); } return dl; };
-  function showCard({ title, text, rows, lon, lat, k, link, linkText, target, extra, foto, kind = 0, ohPozn }) {
+  function showCard({ title, text, rows, lon, lat, k, link, linkText, target, extra, foto, kind = 0, ohPozn, anon }) {
+    if (!anon) st('b', title);                               // anonymní statistika (58-statistika.js); anon: budova bez jména, vybrané místo
     oznacPin(lat, lon);
     state.card = kind ? { lat, lon, kind } : null;
     $('cardShare').hidden = !kind;                          // zastávka: odkaz na kartu by nic neotevřel
@@ -96,15 +97,20 @@
       btn.textContent = linkText || `Přejít na mapu ${title} ↗`;
       links.append(btn);
     }
+    const geo = Number.isFinite(lon) && Number.isFinite(lat);   // soused nebo místo bez souřadnic: bez odkazů na Mapy.cz a bez hlášení
     const mriz = document.createElement('div'); mriz.className = 'nb-odkazy';
     const odkaz = (href, ik, txt, titul) => { const e = document.createElement('a'); e.target = '_blank'; e.rel = 'noopener'; e.href = href; e.innerHTML = kik(ik); e.append(txt); if (titul) e.title = titul; mriz.append(e); };
     for (const [href, txt] of extra || []) { const [ik, kr] = odkazTyp(href, txt); odkaz(href, ik, kr, txt !== kr ? txt : ''); }   // web místa první
-    odkaz(`https://mapy.cz/zakladni?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19&source=coor&id=${lon.toFixed(6)}%2C${lat.toFixed(6)}`, 'mapa', 'Mapy.cz', 'Ukázat ve skutečnosti (Mapy.cz)');
-    odkaz(`https://mapy.cz/letecka?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19`, 'letecky', 'Letecký snímek');
+    if (geo) {
+      odkaz(`https://mapy.cz/zakladni?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19&source=coor&id=${lon.toFixed(6)}%2C${lat.toFixed(6)}`, 'mapa', 'Mapy.cz', 'Ukázat ve skutečnosti (Mapy.cz)');
+      odkaz(`https://mapy.cz/letecka?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19`, 'letecky', 'Letecký snímek');
+    }
     links.append(mriz);
     $('card').style.transform = '';
     $('card').hidden = false;
-    setReport(`pt:${lat.toFixed(5)},${lon.toFixed(5)}`, title, lon, lat);     // výchozí cíl hlášení = místo, budova ho přepíše
+    $('report').hidden = !HLASENI || !geo;
+    if (geo) setReport(`pt:${lat.toFixed(5)},${lon.toFixed(5)}`, title, lon, lat);     // výchozí cíl hlášení = místo, budova ho přepíše
+    else repTarget = null;
   }
   // hlášení nepřesností: jen když je zapnuté v mesto.json ("hlaseni": true) a běží server z hlaseni/
   const HLASENI = {{HLASENI}};
@@ -132,14 +138,35 @@
   });
   // speciální místo k budově: špendlík místa leží v obrysu budovy a budova je do 35 m (OSM má jiné názvy, „sv. Jan Křtitel“)
   const geoM = (lat, lon, p) => Math.hypot(lat - p.lat, (lon - p.lon) * Math.cos(p.lat * Math.PI / 180)) * 111320;
+  // leží bod místa v budově? Podle PŮDORYSU na zemi (fb, body obrázku), ne podle obrysu na obrazovce (hull): dům v izometrii
+  // zakrývá i zem za sebou, takže hřiště za domem bylo „v domě“ a klik na dům otevřel hřiště (Pavel 2026-12-04, Konečná 3615).
+  // Tolerance 10 px = 2 m: body z OSM bývají na zdi nebo u vchodu. Bez fb (starší data) jako dřív podle obrysu.
+  const usekD = (x, y, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); };
+  // 0 = bod v půdorysu, 1 = u zdi (do 2 m), null = mimo. Při výběru má „v půdorysu“ přednost (veřejné WC uvnitř domu
+  // Sv. Čecha 3608 by jinak dostal přístřešek 1,4 m vedle, jen protože má bližší střed)
+  const vBudove_ = (x, y, b, tol = 10) => {
+    if (!b.fb) return inPoly(x, y, b.hull) ? 0 : null;
+    if (b.fb.some((r) => inPoly(x, y, r))) return 0;
+    return b.fb.some((r) => r.some((p, i) => usekD(x, y, p, r[(i + 1) % r.length]) < tol)) ? 1 : null;
+  };
+  // místo se stejnou adresou jako budova (ulice a číslo popisné, bez orientačního): ta budova vyhrává i do 5 m od zdi
+  // (Policie ČR, Velkomoravská 1052/14, leží 2,02 m od svého domu a 1,98 m od souseda, 2026-12-04)
+  const adrKlic_ = (s) => (s || '').split('/')[0].trim().toLowerCase();
+  const stejnaAdresa_ = (b, p) => { const a = adrKlic_(p.adresa); return !!a && (b.addr || []).some((x) => adrKlic_(x) === a); };
+  // pořadí kandidátů: stejná adresa, pak v půdorysu, pak „u zdi“, nakonec vzdálenost středů (do 35 m); Infinity = nehodí se
+  const klicMista = (b, p) => {
+    const d = geoM(b.lat, b.lon, p); if (d >= 35) return Infinity;
+    const a = stejnaAdresa_(b, p), v = vBudove_(p.xy[0], p.xy[1], b, a ? 25 : 10);
+    return v === null ? Infinity : (a ? -1 : v) * 1000 + d;
+  };
   function placeOf(b) {
-    let best = null, bd = 35;
-    for (const p of OV.places) { const d = geoM(b.lat, b.lon, p); if (d < bd && inPoly(p.xy[0], p.xy[1], b.hull)) { best = p; bd = d; } }
+    let best = null, bd = Infinity;
+    for (const p of OV.places) { const d = klicMista(b, p); if (d < bd) { best = p; bd = d; } }
     return best;
   }
-  function pamOf(b) {                                      // památka v obrysu budovy (kostel, radnice, zámek), nejbližší do 35 m
-    let best = null, bd = 35;
-    for (const p of PAMATKY) { const d = geoM(b.lat, b.lon, p); if (d < bd && inPoly(p.xy[0], p.xy[1], b.hull)) { best = p; bd = d; } }
+  function pamOf(b) {                                      // památka v budově (kostel, radnice, zámek), nejbližší do 35 m
+    let best = null, bd = Infinity;
+    for (const p of PAMATKY) { const d = klicMista(b, p); if (d < bd) { best = p; bd = d; } }
     return best;
   }
   const pamLinks = (p) => [p.katalog && [p.katalog, 'Památkový katalog (NPÚ)'], p.wiki && [p.wiki, 'Wikipedie']].filter(Boolean);
@@ -285,16 +312,15 @@
   // Jedno místo: klik na budovu = karta místa s údaji budovy. Víc míst (19 budov, nastroje-pavel/mista_v_budovach.py):
   // karta budovy se seznamem „V budově“, karta místa se seznamem „V budově také“.
   function mistaVBudove(b) {
-    const v = (p) => geoM(b.lat, b.lon, p) < 35 && inPoly(p.xy[0], p.xy[1], b.hull);
+    const v = (p) => klicMista(b, p) < Infinity && (budovaMista(p) || b) === b;   // místo jen u jedné budovy (u zdi dvou domů)
     return [...VEREJNA.filter((p) => !p.uMista && !p.vanoce && v(p)).map((p) => ({ p, ver: true })), ...PODNIKY.filter(v).map((p) => ({ p, ver: false }))]
       .sort((x, y) => x.p.nazev.localeCompare(y.p.nazev, 'cs'));
   }
   const otevriMisto = (m, b) => (m.ver ? showVerejne(m.p, b) : showPodnik(m.p, b));
-  function budovaMista(v) {                                // budova pod ikonkou: z budov, jejichž obrys bod obsahuje, ta s nejbližším středem
-    let best = null, bd = 35;
+  function budovaMista(v) {                                // budova pod ikonkou: v půdorysu, jinak u zdi; z nich ta s nejbližším středem (klicMista)
+    let best = null, bd = Infinity;
     for (const b of grid.get(Math.floor(v.xy[0] / CELL) + ',' + Math.floor(v.xy[1] / CELL)) || []) {
-      if (!inPoly(v.xy[0], v.xy[1], b.hull)) continue;
-      const d = geoM(v.lat, v.lon, b); if (d < bd) { best = b; bd = d; }
+      const d = klicMista(b, v); if (d < bd) { best = b; bd = d; }
     }
     return best;
   }
@@ -324,7 +350,7 @@
     const story = (pl && pl.text) || b.text || (nm && placeByName[nm] ? placeByName[nm].text : null);
     const title = nm || b.cls[0].toUpperCase() + b.cls.slice(1);
     const kt = b.kat || {}, cis = (n) => n.toLocaleString('cs-CZ');   // údaje z katastru (nastroje/ruian_karta.py)
-    showCard({ title, text: story, lon: b.lon, lat: b.lat, k: b.k, rows: [
+    showCard({ title, anon: !nm, text: story, lon: b.lon, lat: b.lat, k: b.k, rows: [
       ['Adresa', adresy(b.addr || [])], ['Typ', nm ? b.cls : null],
       ['Využití', kt.vyuziti && kt.vyuziti.toLowerCase() !== (b.cls || '').toLowerCase() ? kt.vyuziti : null],
       ['Dokončeno', kt.rok], ['Podlaží', kt.podl], ['Bytů', kt.byty],
@@ -355,7 +381,7 @@
     let pl = null, bd = 200;
     for (const p of OV.places) { if (!shown(p.k)) continue; const d = Math.hypot(ix - p.xy[0], iy - p.xy[1]); if (d < bd) { pl = p; bd = d; } }
     if (pl) { placeCard(pl); return; }
-    showCard({ title: 'Vybrané místo', rows: [], lon, lat, kind: 4 });
+    showCard({ title: 'Vybrané místo', anon: true, rows: [], lon, lat, kind: 4 });
   }
   const closeCard = () => { $('card').hidden = true; state.sel = null; state.card = null; oznacPin(); };
   $('cardClose').addEventListener('click', closeCard);
@@ -363,7 +389,8 @@
   // mobil: kartu jde stáhnout prstem dolů
   { let y0 = null;
     const card = $('card');
-    card.addEventListener('pointerdown', (e) => { if (isMobile() && (e.target === $('grab') || card.scrollTop === 0)) { y0 = e.clientY; } });
+    // z pole hlášení, odkazů a tlačítek ne: tah prstem v textu by kartu zavřel a smazal rozepsané hlášení
+    card.addEventListener('pointerdown', (e) => { if (isMobile() && !e.target.closest('textarea, input, select, a, button, summary') && (e.target === $('grab') || card.scrollTop === 0)) { y0 = e.clientY; } });
     card.addEventListener('pointermove', (e) => { if (y0 !== null) { const d = Math.max(0, e.clientY - y0); card.style.transform = `translateY(${d}px)`; } });
     const end = (e) => { if (y0 === null) return; const d = e.clientY - y0; y0 = null; if (d > 70) closeCard(); else card.style.transform = ''; };
     card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);

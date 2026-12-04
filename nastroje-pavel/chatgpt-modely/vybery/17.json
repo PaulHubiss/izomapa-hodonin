@@ -1,0 +1,43 @@
+{
+ "skupina": "17. výběr (ChatGPT)",
+ "zdroj": "Pavel 2026-12-04: další sada pro GPT, prioritně domy s místem z menu Místa (mista_bez_modelu.py), pak domy U Červených domků 2953–2976 (napady/CHATGPT-DAVKA-17.md)",
+ "poznamky_davky": {
+  "a": "Čerpací stanice a obchod u pumpy (Hodonín). Budova v datech je u pump většinou jen STŘÍŠKA nad stojany: plochá střecha na několika sloupech, pod ní ostrůvky se stojany, obvodový pás střechy v barvách značky (bez textu a log). Nejdřív podle `orto.jpg` a `laser.json` zjisti, jestli jde o stříšku, nebo o budovu obchodu, a napiš to na začátek poznámek. Obchod mimo náš půdorys nekresli.",
+  "b": "Autobusové nádraží, nástupiště ČSAD a dvě budovy s obchody (Hodonín). Přístřešky nástupišť jsou lehké stříšky na sloupech, otevřené ze stran, případně se zadní stěnou. Nejdřív zjisti, co v budovách je (název z mapy je u každé stavby), a napiš to na začátek poznámek. Drž tvar a výšku střechy podle `orto.jpg` a `laser.json`, drobnosti jen úsporně.",
+  "c": "Veřejné budovy s místem v mapě (lékárny, úřad, kontaktní centrum). Název stavby je místo, které v mapě leží v budově nebo u její zdi: ověř, že tam opravdu sídlí, a napiš na začátek poznámek, co v budově je. Když místo v budově není, napiš `⚠️ PÁROVÁNÍ:` na první řádek. Vstup a průčelí do ulice mají přednost; drž tvar a výšku střechy podle `orto.jpg` a `laser.json`.",
+  "d": "Budovy s místem v mapě (veřejné WC, bufet, kavárna, pekárna, restaurace v bývalé kotelně). Název stavby je místo, které v mapě leží v budově nebo u její zdi: ověř, že tam opravdu je, a napiš na začátek poznámek, co v budově je. Když místo v budově není, napiš `⚠️ PÁROVÁNÍ:` na první řádek. Vstup, výlohy a terasy mají přednost; drž tvar a výšku střechy podle `orto.jpg` a `laser.json`.",
+  "e": "Restaurace a hospody v Hodoníně. Název stavby je podnik, který v mapě leží v budově nebo u její zdi: ověř, že tam opravdu je, a napiš na začátek poznámek, co v budově je (často restaurace v přízemí a byty nad ní). Když podnik v budově není, napiš `⚠️ PÁROVÁNÍ:` na první řádek. Vstup, výlohy, markýzy a zahrádky mají přednost, vývěsní štíty bez textu; drž tvar a výšku střechy podle `orto.jpg` a `laser.json`.",
+  "f": "Restaurace, cukrárny, kavárny a zmrzlinárny v Hodoníně. Název stavby je podnik, který v mapě leží v budově nebo u její zdi: ověř, že tam opravdu je, a napiš na začátek poznámek, co v budově je (často podnik v přízemí a byty nad ním). Když podnik v budově není, napiš `⚠️ PÁROVÁNÍ:` na první řádek. Vstup, výlohy, markýzy a zahrádky mají přednost, vývěsní štíty bez textu; drž tvar a výšku střechy podle `orto.jpg` a `laser.json`.",
+  "g": "Pizzerie, kavárny a hospody v Hodoníně. Název stavby je podnik, který v mapě leží v budově nebo u její zdi: ověř, že tam opravdu je, a napiš na začátek poznámek, co v budově je. Když podnik v budově není, napiš `⚠️ PÁROVÁNÍ:` na první řádek. Vstup, výlohy, markýzy a zahrádky mají přednost, vývěsní štíty bez textu; drž tvar a výšku střechy podle `orto.jpg` a `laser.json`.",
+  "h": "Menší kavárny, pivnice a restaurace v Hodoníně. Název stavby je podnik, který v mapě leží v budově nebo u její zdi: ověř, že tam opravdu je, a napiš na začátek poznámek, co v budově je. Když podnik v budově není, napiš `⚠️ PÁROVÁNÍ:` na první řádek. Vstup, výlohy, markýzy a zahrádky mají přednost, vývěsní štíty bez textu; drž tvar a výšku střechy podle `orto.jpg` a `laser.json`.",
+  "i": "Řada stejných bytových domů z let 1960–1970 v ulici U Červených domků (Hodonín), cihlové, se sedlovou střechou. Sousední domy U Červených domků 2850 a 2870–2882 už mají schválené modely, ve `vzory/` jsou jako `u-cervenych-domku-2850.js` a `u-cervenych-domku-28702882.js`: drž stejný styl (barva fasády, okna, střecha, vchody), ať ulice vypadá jednotně, ale každý dům modeluj zvlášť podle jeho `orto.jpg` a `laser.json` (vchody, balkony, přístavky se mohou lišit).",
+  "j": "Pokračování řady bytových domů v ulici U Červených domků (stejné zadání jako skupina i): drž styl schválených sousedů ve `vzory/` (`u-cervenych-domku-2850.js`, `u-cervenych-domku-28702882.js`), každý dům zvlášť podle jeho `orto.jpg` a `laser.json`."
+ },
+ "poznamky": {
+  "Čerpací stanice Shell": "V mapě jsou u této stříšky tři místa: Shell, Bonett a Hunsgas (LPG/CNG?). Zjisti, která značka tu skutečně je, a napiš to.",
+  "Stop Cafe": "Má stejnou adresu jako čerpací stanice Orlen (Brněnská 3541): nejspíš obchod nebo bistro u pumpy.",
+  "Eso bar a Duhovka cafe": "Dva podniky v jedné budově (nám. B. Martinů 3020)."
+ },
+ "davky": {
+  "a": {"Čerpací stanice Shell": ["93ff2979"], "Čerpací stanice OMV": ["ab4f20e5"], "Čerpací stanice Orlen": ["096c7581"],
+        "Čerpací stanice EuroOil": ["0b3ddeae"], "Stop Cafe": ["1d26b7ce"]},
+  "b": {"Autobusové nádraží (přístřešek)": ["89d8ca53"], "Nástupiště ČSAD 1": ["570b9109"], "Nástupiště ČSAD 2": ["d57a6da4"],
+        "Viva": ["3a568fbc"], "Eurobit": ["58750b28"]},
+  "c": {"Nemocniční lékárna": ["577a5c8c"], "Dr. Max (občanská stavba)": ["01ab0594"],
+        "Kontaktní pracoviště Hodonín-Holíč": ["cae9d73d"], "Kontaktní centrum Vážka": ["4227a619"]},
+  "d": {"Veřejné WC a Bufet U Koček": ["b50d295e"], "Veřejné WC (budova)": ["99893fb5"], "Rychtářova Kotelna": ["f246cd80"],
+        "Colorado (Národní třída 4106)": ["beff0d14"], "GAB bakery": ["45165cd4"]},
+  "e": {"Eso bar a Duhovka cafe": ["789226e0"], "Armia Restaurace": ["f3dafc3c"], "Restaurace U Piráta": ["bce5cbaa"],
+        "U Špaka": ["0943f6bb"], "Pizzeria Casa Mia": ["d9956445"]},
+  "f": {"Kurdský kebab": ["cf7148e0"], "Cukrárna Hodonín": ["e220eb55"], "Fabrica de café": ["9fb0d256"],
+        "Hostinec U Koňa": ["1ab6b6ce"], "Zmrzlina U Elišky a Toma": ["e01902bb"], "Fiesta Kafe": ["e2536ffa"]},
+  "g": {"Pizzerie Gurmán": ["7811a61c"], "Good Mood zmrzlina a káva": ["00b95c51"], "Hospoda Na lese": ["56fd113e"],
+        "Café Arsenal": ["6ced98f3"], "Pizzeria Rio": ["38e91ec2"], "Temple Lounge": ["45bba45e"]},
+  "h": {"U Pošty – Stará Budvarka": ["ed67b76b"], "Sféra Café": ["4f84d234"], "2POTs Hodonín": ["574cec34"],
+        "NaKofein": ["33fe0646"], "Rybářská Bašta": ["16b80fb9"], "Pivnice Formanka": ["eb2e5fcc"]},
+  "i": {"U Červených domků 2953": ["1a52d94d"], "U Červených domků 2958": ["57b97f0a"], "U Červených domků 2960": ["ce54207f"],
+        "U Červených domků 2962": ["5963e9a3"], "U Červených domků 2965": ["2c67dc40"]},
+  "j": {"U Červených domků 2967": ["420b7f8c"], "U Červených domků 2971": ["e80f67fb"], "U Červených domků 2974": ["c4e53e76"],
+        "U Červených domků 2976": ["34546bd9"]}
+ }
+}

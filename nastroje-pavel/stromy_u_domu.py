@@ -40,7 +40,7 @@ for c in geo.MESTO['ctverce']:
     B = [Polygon(b['p']) for b in S['buildings'] if len(b['p']) >= 3]
     ids = [b['id'] for b in S['buildings'] if len(b['p']) >= 3]
     tr = shapely.STRtree(B)
-    for x, y, z, h, con, kind in S['trees']:
+    for x, y, z, h, con, kind, *_ in S['trees']:          # 7. pole (od autora 2026-11): prostředí stromu
         if kind == 2: continue                                       # skrytý strom (oblasti.json "skryt")
         if geo.chunk_of(x + CX, y + CY) != c: continue               # strom z pásu souseda počítá jeho čtverec
         X, Y = round(x + CX, 1), round(y + CY, 1)

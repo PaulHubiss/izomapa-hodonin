@@ -4,7 +4,7 @@ se značkou stromu a výřez ortofota (bbox; obrázek si stránka stáhne sama z
 Spuštění (po nastroje-pavel/stromy_u_domu.py): .venv/bin/python nastroje-pavel/stromy_u_domu_vyrezy.py
 Výstup: navrhy/obrazky/stromy/S<n>.jpg (přegeneruje se, v .gitignore) a navrhy/stromy-kandidati.json.
 """
-import csv, json, math, os, sys
+import csv, json, os, sys
 from PIL import Image, ImageDraw
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))

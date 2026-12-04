@@ -7,9 +7,12 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// IZO_ROOT: jiná složka dat (autorovy testy tests/test-pamatky-server*.mjs zapisují do dočasné složky; bez tohohle
+// 2026-12-04 přepsaly naše skutečné pamatky/rozhodnuti.json). Stránka dashboardu je vždy z kódu.
+const KOD = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = process.env.IZO_ROOT ? path.resolve(process.env.IZO_ROOT) : KOD;
 const D = path.join(ROOT, 'podklady-soukrome/pamatky');
-const PAGE = path.join(ROOT, 'nastroje/pamatky.html');
+const PAGE = path.join(KOD, 'nastroje/pamatky.html');
 const PORT = Number(process.env.PORT || 8792);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.md': 'text/plain; charset=utf-8' };
 const RJ = path.join(ROOT, 'pamatky/rozhodnuti.json');

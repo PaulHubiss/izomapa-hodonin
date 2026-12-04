@@ -197,7 +197,7 @@ def druh(z):
     if z.get('kruh'): return 'nádrž'
     if (z['dokonceno'] or 0) >= 2020: return '**novostavba**'
     return ''
-r_ = [f'# Rozdíly půdorysů: mapa (OSM) × katastr (RÚIAN) – tabulka',
+r_ = ['# Rozdíly půdorysů: mapa (OSM) × katastr (RÚIAN) – tabulka',
       '', f'> Generuje `nastroje-pavel/porovnej_pudorysy.py` ({datetime.date.today()}), ručně neupravovat. Výřezy: `snimky/pudorysy-vyrezy.png`.',
       '', f"Celkem: chybí {len(out['chybi'])} · jiný tvar {len(out['jiny_tvar'])} · navíc {len(out['navic'])} (od {MIN_PLOCHA:.0f} m²). "
       'Níže jen položky od 50 m².', '']

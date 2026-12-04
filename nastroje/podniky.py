@@ -101,7 +101,8 @@ for o in sorted(over, key=lambda o: -o['jistota']):
 
 # ---------- potvrzené z výběru ----------
 volby = (json.load(open(VOLBY, encoding='utf-8')).get('polozky', {}) if os.path.exists(VOLBY) else {})
-potvrzene = [{k: v for k, v in o.items() if k not in ('id', 'jistota')} for o in navic if volby.get(o['id'], {}).get('rozhodnuti') == 'pouzit']
+potvrzene = [{k: v for k, v in {**o, **{a: b for a, b in rucne.get(f"overture/{o['id']}", {}).items() if not a.startswith('_')}}.items()
+              if k not in ('id', 'jistota')} for o in navic if volby.get(o['id'], {}).get('rozhodnuti') == 'pouzit']   # ruční opravy i pro Overture (klíč overture/<id>)
 out = sorted(osm + potvrzene, key=lambda p: unicodedata.normalize('NFD', p['nazev'].lower()))
 
 pocet = collections.Counter(p['druh'] for p in osm)

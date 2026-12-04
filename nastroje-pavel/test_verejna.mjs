@@ -107,6 +107,20 @@ over('budova s víc místy: karta budovy se seznamem „V budově“, klik otev�
   && jump.klik.nadpis === 'Pivnice U Haryho' && jump.klik.seznam[1] === 'Jump Street Hodonín' && jump.jinaSeznam.length === 0, jump);
 await p4.context().close();
 
+// místo ZA domem (Pavel 2026-12-04): Dětské hřiště Konečná leží v obrysu domu Konečná 3615 na obrazovce, ale 12 m za jeho
+// půdorysem → klik na dům má otevřít dům, ne hřiště, a ikonka hřiště nemá dostat budovu (40-karta.js vBudove_)
+const p5 = await (await b.newContext({ viewport: { width: 1200, height: 800 } })).newPage(); p5.on('pageerror', (e) => chyby.push(e.message));
+await p5.goto('http://localhost:8000/#leto@48.85679,17.13648,0.36', { waitUntil: 'load' }); await pripraveno(p5); await p5.waitForTimeout(2500);
+const zaDomem = await p5.evaluate(() => {
+  const I = window.__izo, v = I.VEREJNA.find((x) => x.nazev === 'Dětské hřiště Konečná'); if (!v) return null;
+  const dum = I.hit(v.xy[0], v.xy[1]); if (!dum) return { dum: null };
+  I.showBuilding(dum);
+  return { adresa: (dum.addr || [])[0], nadpis: document.querySelector('#cardTitle').textContent, budovaHriste: I.budovaMista(v)?.addr?.[0] || null };
+});
+over('místo za domem: klik na dům otevře dům, ne hřiště za ním', zaDomem && /Konečná 36/.test(zaDomem.adresa || '') && zaDomem.nadpis !== 'Dětské hřiště Konečná'
+  && zaDomem.budovaHriste === null, zaDomem);
+await p5.context().close();
+
 // odkaz bez úřadů, hledání
 const p2 = await (await b.newContext({ viewport: { width: 1200, height: 800 } })).newPage(); p2.on('pageerror', (e) => chyby.push(e.message));
 await p2.goto('http://localhost:8000/#leto-bezuradu@48.8545,17.1260,0.6', { waitUntil: 'load' }); await pripraveno(p2);

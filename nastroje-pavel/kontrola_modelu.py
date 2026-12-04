@@ -9,8 +9,8 @@ Hlásí: chybějící .js/.json · model bez budovy ve scéně (nevykreslí se) 
 budovu z `oids` modelu, kterou model nechytil · ID budovy z `oids`, které už v datech není.
 """
 import json, os, sys
-import numpy as np, shapely
-from shapely.geometry import Point, Polygon
+import shapely
+from shapely.geometry import Polygon
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, '.')

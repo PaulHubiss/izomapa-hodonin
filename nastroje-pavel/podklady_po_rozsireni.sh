@@ -12,12 +12,12 @@ set -e
 cd "$(dirname "$0")/.."
 PY=.venv/bin/python
 KOS="$HOME/.Trash/izomapa-podklady-pred-rozsirenim-$(date +%Y-%m-%d-%H%M)"
-mkdir -p "$KOS/build/dmpok"
+mkdir -p "$KOS/build/dmpok_laz"
 for f in assets/strechy_orto.json assets/ruian_budovy.json assets/dmp_vysky.json assets/hrebeny.json \
          build/dmpok_vysky.json build/dmp_vysky_2013.json build/dmp_vysky.json build/orto04 build/ruian; do
   [ -e "$f" ] && mkdir -p "$KOS/$(dirname "$f")" && mv "$f" "$KOS/$f"
 done
 # DMP OK: výsledky listů obsahují jen budovy, které byly v mapě při výpočtu → přepočítat všechny listy (atom.xml zůstává)
-for f in build/dmpok/*.json; do [ -e "$f" ] && mv "$f" "$KOS/build/dmpok/"; done
+for f in build/dmpok_laz/*.json; do [ -e "$f" ] && mv "$f" "$KOS/build/dmpok_laz/"; done
 echo "staré podklady v Koši: $KOS"
 sh nastroje-pavel/novy_stroj.sh

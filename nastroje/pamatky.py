@@ -2,7 +2,7 @@
 # (s autorem a licencí, které je potřeba uvést) a článek na české Wikipedii
 # -> assets/pamatky.json; overlay.py je přidá do klikací vrstvy, prohlížeč je ukáže v kartě
 # spouštět z kořene repa: python nastroje/pamatky.py
-import html, json, os, re, sys, urllib.parse, urllib.request
+import html, json, re, sys, urllib.parse, urllib.request
 sys.path.insert(0, '.')
 import geo
 

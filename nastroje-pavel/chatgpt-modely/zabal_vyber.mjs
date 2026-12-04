@@ -25,7 +25,8 @@ if ('jeden' in opt) {                                   // všechno do jednoho b
   if (fs.existsSync(path.join(ROOT, 'predani/chatgpt', nazev, 'od-chatgpt')) && !('prepsat' in opt)) {
     console.log(`❌ ${nazev} už má odpověď od ChatGPT (od-chatgpt/), zvol jiný --nazev=…, nebo --prepsat`); process.exit(1);
   }
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'nastroje-pavel/chatgpt-modely/zabal.mjs'), ...s, `--nazev=${nazev}`, '--bez-finderu'], { cwd: ROOT, encoding: 'utf8' });
+  // --vzory=a,b jde rovnou do zabal.mjs (17. výběr: k domům U Červených domků modely jejich schválených sousedů)
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'nastroje-pavel/chatgpt-modely/zabal.mjs'), ...s, `--nazev=${nazev}`, '--bez-finderu', ...(opt.vzory ? [`--vzory=${opt.vzory}`] : [])], { cwd: ROOT, encoding: 'utf8' });
   console.log(`${r.status === 0 ? '✅' : '❌'} ${s.length} staveb v jednom balíku ${nazev}`);
   if (r.status !== 0) { console.log((r.stdout + r.stderr).trim().split('\n').slice(-8).join('\n')); process.exit(1); }
   // velký balík: po skupinách a průběžný zip, ať se při přerušení chatu neztratí hotová práce

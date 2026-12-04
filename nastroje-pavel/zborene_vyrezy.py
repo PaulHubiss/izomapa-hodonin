@@ -1,4 +1,4 @@
-"""Výřezy ortofota u kandidátů na zbořené budovy (build/dmpok_zborene.csv z nastroje/dmpok.py) → snimky/zborene-vyrezy.png
+"""Výřezy ortofota u kandidátů na zbořené budovy (build/dmpok_zborene.csv z nastroje-pavel/dmpok_laz.py) → snimky/zborene-vyrezy.png
 
     .venv/bin/python nastroje-pavel/zborene_vyrezy.py
 
@@ -6,8 +6,8 @@ Kandidát = budova z OSM, kde DMP OK 2024 nevidí střechu a uvnitř půdorysu j
 snímkování jako DMP OK, takže když na něm střecha je, jde o chybu měření (nízká plochá střecha), ne o zbořený dům.
 Čísla Z1… odpovídají pořadí v CSV (od největších) a seznamu build/zborene_cisla.json.
 """
-import csv, json, math, os, subprocess, sys
-import numpy as np, shapely, pyarrow.parquet as pq
+import csv, json, math, os, subprocess
+import shapely, pyarrow.parquet as pq
 from PIL import Image, ImageDraw, ImageFont
 
 R, PX, SLOUPCU = 35.0, 260, 8

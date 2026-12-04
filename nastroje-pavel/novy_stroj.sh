@@ -10,6 +10,11 @@ cd "$(dirname "$0")/.."
 PY=.venv/bin/python
 export PYTHONUTF8=1
 krok() { echo; echo "== $(date +%H:%M) $1"; }
+# náš DMP OK z mračna bodů se od 2026-12-04 ukládá do build/dmpok_laz/ (build/dmpok/ patří autorovu dmp_fetch.py, PR #223):
+# starou složku s našimi listy (HODO*.json) jednou přesunout, jinak by autorův skript četl náš atom.xml (jiný zdroj)
+if [ -d build/dmpok ] && [ ! -d build/dmpok_laz ] && ls build/dmpok/*.json >/dev/null 2>&1 && ! ls build/dmpok/*.tif >/dev/null 2>&1; then
+  mv build/dmpok build/dmpok_laz && echo "build/dmpok → build/dmpok_laz (náš DMP OK z mračna bodů)"
+fi
 
 krok "kontrola podkladů";           $PY nastroje-pavel/kontrola_podkladu.py --tise   # stará mřížka, neúplné dvojice → stop
 krok "data Overture + terén";       $PY fetch_data.py --vse
@@ -25,7 +30,7 @@ krok "komíny a potrubí";            [ -f assets/kominy.json ] || $PY nastroje/
 krok "železniční přejezdy";         [ -f assets/prejezdy.json ] || $PY nastroje/prejezdy.py
 krok "sčítání dopravy (hustota aut)"; [ -f build/scitani.json ] || $PY nastroje/scitani.py
 krok "vlaky (celostátní JŘ)";       $PY nastroje-pavel/vlaky_jr.py   # stáhne platné ročníky JR (~25 MB každý) a spojí je
-krok "výšky DMP OK 2024";           [ -f build/dmpok_vysky.json ] || $PY nastroje/dmpok.py
+krok "výšky DMP OK 2024";           [ -f build/dmpok_vysky.json ] || $PY nastroje-pavel/dmpok_laz.py
 krok "scény, render, web";          ./postav.sh render
 krok "klikací plochy jarmarku";     $PY nastroje-pavel/jarmark_klik.py   # z vrstvy výzdoby, po renderu
 krok "záplavová území";             $PY nastroje-pavel/povodne.py        # bez stažených dat jen zkopíruje assets/povodne.json

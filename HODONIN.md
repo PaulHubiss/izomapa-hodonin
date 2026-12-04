@@ -10,4 +10,4 @@ Tohle je **zdrojový kód mapy [Izometrický Hodonín](https://hodonin.paulhubis
 - **Není tu:** data a podklady města (`assets/`, `build/`, texty míst), pracovní poznámky a obrázky. Mapu z tohoto
   kódu postavíte podle autorova README pro svoje město.
 
-Aktualizuje se automaticky při každém nasazení webu. Poslední stav: commit `faf8025` z 2026-12-04.
+Aktualizuje se automaticky při každém nasazení webu. Poslední stav: commit `4a62b5f` z 2026-12-04.

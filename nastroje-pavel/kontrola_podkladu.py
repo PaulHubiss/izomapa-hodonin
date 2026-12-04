@@ -14,7 +14,7 @@ Obojí vzniká po posunu středu nebo změně čtverců (posun_stredu.py) a mezi
 Spouští se: při startu sezení (.claude/settings.json, --tise), před každou aktualizací webu (aktualizuj.sh, --tise)
 a v plném výpisu přes `sh nastroje-pavel/aktualizuj.sh kontrola`.
 """
-import datetime, glob, json, os, re, subprocess, sys, urllib.request
+import datetime, json, os, re, subprocess, sys, urllib.request
 sys.path.insert(0, os.getcwd())
 import geo
 

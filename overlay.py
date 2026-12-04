@@ -50,9 +50,12 @@ import pyarrow.parquet as pq, shapely, shapely.ops
 BIG_SHOP = {'supermarket', 'hypermarket', 'department_store', 'discount_store', 'hardware_home_and_garden_store', 'sporting_goods_store',
             'furniture_store', 'electronics_store', 'shopping_mall', 'grocery_store', 'food_and_beverage_store', 'fashion_and_apparel_store', 'car_dealer'}
 PLACES_DB = []
+# špatně umístěné body Overture (název by dostal cizí dům): assets/upresneni.json "skryte_body": [{"id": "začátek ID bodu"}]
+_SKRYTE_BODY = [str(s['id']) for s in (json.load(open('assets/upresneni.json', encoding='utf-8')) if os.path.exists('assets/upresneni.json') else {}).get('skryte_body', [])]
 if os.path.exists('data/places.parquet'):
     _pl = pq.read_table('data/places.parquet').to_pandas()
     for _, r in _pl.iterrows():
+        if any(str(r.id).startswith(s) for s in _SKRYTE_BODY): continue
         if r.confidence < 0.6 or (isinstance(r.operating_status, str) and r.operating_status != 'open'): continue
         cat = r.basic_category if isinstance(r.basic_category, str) else ''
         if cat not in LIST_CATS | BIG_SHOP: continue

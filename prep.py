@@ -1650,18 +1650,19 @@ def scatter(g, spacing, conifer, hmin, hmax, kind=0):
             trees.append((float(tx[i]), float(ty[i]), float(hh[i]), 1 if cf[i] else 0, kind))
 
 
+_ZAKRESLENE = set()                          # stromy a stromořadí zakreslené v datech (OSM): mají skutečnou polohu
 for _, r in land.iterrows():
     c = r['class']; g = r.geom
     if c in ('forest', 'wood') and g.geom_type != 'Point': scatter(g, 4.2, 0.55, 12, 24)
     elif c in ('scrub', 'shrub') and g.geom_type != 'Point': scatter(g, 5, 0.1, 2, 4, 1)
     elif c == 'tree' and g.geom_type == 'Point':
-        if EXT_P.contains(g): trees.append((g.x, g.y, 8 + h01('t' + wkey(g.x, g.y)) * 8, 0, 0))
+        if EXT_P.contains(g): trees.append((g.x, g.y, 8 + h01('t' + wkey(g.x, g.y)) * 8, 0, 0)); _ZAKRESLENE.add(trees[-1][:2])
     elif c == 'tree_row':
         for l in lines(g):
             d = 0
             while d < l.length:
                 q = l.interpolate(d)
-                if EXT_P.contains(q): trees.append((q.x, q.y, 8 + h01('r' + wkey(q.x, q.y)) * 6, 0, 0))
+                if EXT_P.contains(q): trees.append((q.x, q.y, 8 + h01('r' + wkey(q.x, q.y)) * 6, 0, 0)); _ZAKRESLENE.add(trees[-1][:2])
                 d += 7
 DENS = {'park': 11, 'cemetery': 9, 'residential': 16, 'garden': 12, 'grass': 20, 'village_green': 18,
         'recreation_ground': 20, 'allotments': 14, 'kindergarten': 14}
@@ -1680,6 +1681,15 @@ if LESM is not None:                         # strom jen tam, kde je na ortofotu
         if not (0 <= px_ < TWE and 0 <= py_ < TWE) or LESM[py_, px_]: return True
         return h01('z' + wkey(t[0], t[1])) < 0.3 and _sp.contains(Point(t[0], t[1]))
     trees = [t for t in trees if _ok(t)]
+# náhodně rozmístěný strom (i s korunou na ortofotu, jeho poloha je jen přibližná) nesmí korunou sahat na dům:
+# listnatý ~0,33 h, jehličnan ~0,2 h, a k tomu 0,5 m rezervy na kresbu. Zakreslené v OSM a změřené v oblasti.json zůstávají.
+# Vzniklo kvůli stromu přímo před vchodem Galerie Dům umění (Hodonín, 2026-12-04). Kresba stromu se vybírá podle
+# souřadnic, ne podle pořadí (render.html), takže odebrání ostatní stromy nezmění.
+_bt = shapely.STRtree([Polygon(b['p']) for b in buildings if len(b['p']) >= 3])
+def _u_domu(t):
+    return len(_bt.query(Point(t[0], t[1]), predicate='dwithin', distance=t[2] * (0.2 if t[3] else 0.33) + 0.5)) > 0
+_n0 = len(trees); trees = [t for t in trees if t[:2] in _ZAKRESLENE or not _u_domu(t)]
+print('náhodných stromů u domů odstraněno', _n0 - len(trees))
 for _o in OBL.values():                      # oblast podle skutečnosti: náhodné stromy pryč, místo nich změřené
     if _o.get('skryt'): continue
     _q = shapely.prepared.prep(Polygon([to_local(lo, la) for la, lo in _o['poly']]))

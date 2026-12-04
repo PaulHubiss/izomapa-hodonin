@@ -124,6 +124,8 @@ ladeni/
 /predani
 # obrázky srovnání Claude × ChatGPT (porovnej.mjs), vyrobí se znovu
 /navrhy/porovnani
+# výřezy renderu ke stromům u domů (stromy_u_domu_vyrezy.py), po každém renderu se vyrobí znovu
+/navrhy/obrazky/stromy
 
 # podklady je zástupce na Google Disk (Spolecne-nastroje/disk) — na každém stroji
 # vlastní, proto mimo git; záloha po napojení taky
